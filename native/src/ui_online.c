@@ -588,6 +588,7 @@ static const SfmpText *result_text(int result, int op) {
         static const SfmpText t = {K("sfmp.profile.e_privacy_version", "The privacy policy changed: accept it again.")};
         return &t;
     }
+    case ACCOUNT_E_DISCORD_REQUIRED: return &kDiscordLinkShort;   // ui_discord_link.c: the popup says the rest
     case ACCOUNT_E_SIGNED_OUT: {
         static const SfmpText t = {K("sfmp.profile.e_signed_out", "The sign-in lapsed: try again.")};
         return &t;

@@ -52,6 +52,10 @@ int ui_friends_requests(void);                                 // friend request
 void ui_friends_changed(void);                                 // the friends service's view changed: the toasts
 void ui_friends_reset(void);
 
+// ---- ui_discord_link.c: DISCORD_REQUIRED, the popup that sends the player to #my-account in the Infinity Discord server
+int ui_discord_link_register(const SarUiApi *ui);   // the popup's page; 1 registered
+void ui_discord_link_closed(void);                  // the runtime closed the mod's UI
+
 // ---- ui_avatar.c: friends' Discord avatars, loaded from Discord's CDN when the drawer shows them
 uint32_t ui_avatar_texture(const char *url);   // a build: the picture's texture, 0 while there is none (initials)
 void ui_avatar_closed(void);                   // the runtime closed the mod's UI

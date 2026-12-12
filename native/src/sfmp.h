@@ -122,6 +122,9 @@ void features_bug_report(void *out);      // BugReportOut *: the zip is written 
 // runtime's "ui" extension), the English wording as the fallback. A text is written K("sfmp.key", "English").
 #define K(key, en) key, en
 typedef struct SfmpText { const char *key, *en; } SfmpText;
+// ui_discord_link.c: DISCORD_REQUIRED. The short text for error lines; the popup (at most every 5 min), any thread.
+extern const SfmpText kDiscordLinkShort;
+void ui_discord_link_required(void);
 struct SarUiBuilder;
 void i18n_start(void);
 void i18n_closed(void);

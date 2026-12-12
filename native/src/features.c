@@ -200,6 +200,7 @@ void features_start(void) {
     servers_on_selected = server_selected;
     online_core_on_change(account_changed);
     online_core_on_change(online_changed);
+    online_core_on_discord_required(ui_discord_link_required);   // where to link: the popup (ui_discord_link.c)
     providers_load();
     account_sync();
     if (g_core) {

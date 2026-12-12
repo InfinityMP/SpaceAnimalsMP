@@ -105,6 +105,7 @@ static const SfmpText *note_text(int note) {
         static const SfmpText t = {K("sfmp.profile.e_banned", "This server does not let this gamertag or this connection in (banned).")};
         return &t;
     }
+    case FRIENDS_E_DISCORD_REQUIRED: return &kDiscordLinkShort;   // ui_discord_link.c: the popup says the rest
     case FRIENDS_E_REFUSED: {
         static const SfmpText t = {K("sfmp.profile.e_refused", "The server refused: {detail}")};
         return &t;

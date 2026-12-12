@@ -6,6 +6,7 @@
 #include "../src/sfmp.h"
 #include "../src/sar_ui.h"
 #include "../src/ui_online.h"
+void ui_discord_link_reset(void);   // ui_discord_link.c (SFMP_TESTING): the 5 minutes start over
 #include "online/core.h"
 #include "plat.h"
 #include "plat_http.h"
@@ -2128,12 +2129,30 @@ static void test_welcome(void) {
     // a runtime with popups, columns and textures: the popup's page beside the others; nothing at the start
     welcome_init();
     g_ui_fake.texture_create = fu_texture_create;
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 7 && g_nnav == 9);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 8 && g_nnav == 9);
     {
-        int popup = 0;
-        for (int i = 0; i < g_npages; i++) popup += !strcmp(g_pages[i].id, "welcome") && g_pages[i].present == SAR_UI_PRESENT_POPUP;
-        CHECK(popup == 1);
+        int popup = 0, link = 0;
+        for (int i = 0; i < g_npages; i++) {
+            popup += !strcmp(g_pages[i].id, "welcome") && g_pages[i].present == SAR_UI_PRESENT_POPUP;
+            link += !strcmp(g_pages[i].id, "discord-link") && g_pages[i].present == SAR_UI_PRESENT_POPUP;
+        }
+        CHECK(popup == 1 && link == 1);
     }
+    // DISCORD_REQUIRED: the popup that sends the player to #my-account, at most once every 5 minutes
+    ui_discord_link_reset();
+    g_npopups = 0;
+    ui_discord_link_required();
+    CHECK(g_npopups == 1 && !strcmp(g_popup_page, "discord-link"));
+    page_build("discord-link", 1);
+    CHECK(g_built.sections == 1 && g_built.buttons == 2);   // Join the Discord server, Not now
+    ui_discord_link_required();                             // the friends service, a minute later: not again
+    CHECK(g_npopups == 1);
+    ui_discord_link_reset();
+    ui_discord_link_required();
+    CHECK(g_npopups == 2);
+    g_npopups = 0;
+    g_popup_page[0] = 0;
+    ui_discord_link_reset();
     CHECK(step_until(UI_STEP_PROVIDER));
     CHECK(g_npopups == 0 && g_nasked == 0 && !setting_is("discord_shown", "1") && strstr(g_notice, "Discord") == NULL);
     ui_build("setup", 1);       // never over the setup

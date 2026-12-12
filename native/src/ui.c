@@ -401,6 +401,7 @@ static void on_close(void *user) {
     invite_ui_closed();
     ui_welcome_closed();
     ui_avatar_closed();
+    ui_discord_link_closed();
     i18n_closed();
 }
 
@@ -425,7 +426,7 @@ int ui_start(void) {
         sfmp_log("ui: the runtime refused SpaceAnimalsMP's page");
         return 0;
     }
-    int pages = ui_online_register(ui) + ui_friends_register(ui) + ui_welcome_register(ui);
+    int pages = ui_online_register(ui) + ui_friends_register(ui) + ui_welcome_register(ui) + ui_discord_link_register(ui);
     plat_lock(&g_nav_lock);
     int n = nav_put(ui, done, 0);
     g_nav_done = done, g_nav_requests = 0;

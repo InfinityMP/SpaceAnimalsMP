@@ -26,6 +26,7 @@
 #include "seatapi.h"
 #include "plat.h"
 #include "online/account.h"
+#include "online/core.h"
 
 #include <stdatomic.h>
 #include <stdio.h>
@@ -205,6 +206,12 @@ static void seat_thread(void *arg) {
                     if (!asked) asked = account_consent_sync(1);   // not queued while the core has not started
                 if (atomic_load(&g_consent)) atomic_store(&g_ended, 0);   // the seat is near: ONLINE BATTLE waits for it
                 continue;
+            }
+            if (r.status == 403 && !strcmp(r.code, "DISCORD_REQUIRED")) {   // not linked to Discord: the popup says where
+                sfmp_notice(10, kDiscordLinkShort.key, kDiscordLinkShort.en, NULL);   // even when the popup was shown lately
+                online_core_discord_required();
+                atomic_store(&g_ended, 1);
+                return;
             }
             if (!token_refused && (r.status == 401 || r.status == 403)) {   // a wrong PIN or a ban: asking again changes nothing
                 sfmp_notice(10, K("sfmp.seat.refused", "SpaceAnimalsMP: the seat server refused {name} ({detail})"), "name", g_name, "detail",
