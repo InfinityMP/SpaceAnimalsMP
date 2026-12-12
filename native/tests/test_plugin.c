@@ -2092,6 +2092,23 @@ static void test_held_sign_in(void) {
     }
 }
 
+// A friend's Discord avatar: only a PNG of up to 256 pixels a side becomes a texture (ui_avatar.c).
+static const uint8_t kAvatarPng[] = {137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,2,0,0,0,2,8,6,0,0,0,114,182,13,36,0,0,0,17,73,68,65,84,120,156,99,248,207,192,240,31,132,25,96,12,0,71,202,7,249,103,89,110,183,0,0,0,0,73,69,78,68,174,66,96,130};
+static const uint8_t kWidePng[] = {137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,1,44,0,0,0,1,8,6,0,0,0,100,56,147,41,0,0,0,22,73,68,65,84,120,156,99,248,207,192,240,127,20,143,226,81,60,138,135,2,6,0,67,107,85,199,234,128,24,185,0,0,0,0,73,69,78,68,174,66,96,130};
+static void test_avatar(void) {
+    SarUiApi ui;
+    memset(&ui, 0, sizeof ui);
+    CHECK(ui_avatar_decode(&ui, kAvatarPng, sizeof kAvatarPng) == 0);   // a runtime without textures: the initials
+    ui.texture_create = fu_texture_create;
+    uint32_t tex = ui_avatar_decode(&ui, kAvatarPng, sizeof kAvatarPng);
+    CHECK(tex && tex_side(tex, 0) == 2 && tex_side(tex, 1) == 2);
+    CHECK(ui_avatar_decode(&ui, kWidePng, sizeof kWidePng) == 0);                 // 300 pixels wide
+    CHECK(ui_avatar_decode(&ui, kAvatarPng, sizeof kAvatarPng - 30) == 0);        // cut short
+    static const uint8_t gif[] = "GIF89a\x01\x00\x01\x00\x00\x00\x00;";
+    CHECK(ui_avatar_decode(&ui, gif, sizeof gif - 1) == 0);                       // not a PNG
+    CHECK(ui_avatar_texture("") == 0 && ui_avatar_texture(NULL) == 0);            // no URL: the initials, nothing asked
+}
+
 static void test_welcome(void) {
     char package[1024] = "";
     float uv[4];
@@ -2867,6 +2884,7 @@ int main(int argc, char **argv) {
     test_features();
     test_ui();
     test_welcome();
+    test_avatar();
     test_held_sign_in();
     test_ui_online(seat_url[0] ? seat_url : NULL);
     test_seat();

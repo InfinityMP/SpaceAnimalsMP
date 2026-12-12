@@ -52,4 +52,9 @@ int ui_friends_requests(void);                                 // friend request
 void ui_friends_changed(void);                                 // the friends service's view changed: the toasts
 void ui_friends_reset(void);
 
+// ---- ui_avatar.c: friends' Discord avatars, loaded from Discord's CDN when the drawer shows them
+uint32_t ui_avatar_texture(const char *url);   // a build: the picture's texture, 0 while there is none (initials)
+void ui_avatar_closed(void);                   // the runtime closed the mod's UI
+uint32_t ui_avatar_decode(const SarUiApi *ui, const uint8_t *bytes, size_t n);   // a small PNG as a texture, else 0
+
 #endif

@@ -135,12 +135,20 @@ static void note_show(const SarUiBuilder *b, const FriendsView *v) {
     if (note_words(b, v, line, sizeof line)) b->text(b, friends_note_failed(v->note) ? SAR_UI_TONE_WARN : SAR_UI_TONE_OK, line);
 }
 
-// A person of a list: an avatar where the runtime draws one, what is said of them at the right, the actions.
-static int person(const SarUiBuilder *b, const char *id, const char *name, const char *detail, uint32_t tone, int busy,
-                  const char *const *actions, int n_actions) {
+// A friend's Discord avatar as the Identity Provider names it ("": none, the initials), from the service's list.
+static const char *avatar_of(const FriendsView *v, const char *name) {
+    for (int i = 0; i < v->list.nfriends; i++)
+        if (!strcmp(v->list.friends[i].name, name)) return v->list.friends[i].avatar_url;
+    return "";
+}
+
+// A person of a list: an avatar where the runtime draws one (the picture over the initials when there is one), what is
+// said of them at the right, the actions.
+static int person(const SarUiBuilder *b, const char *id, const char *name, uint32_t picture, const char *detail, uint32_t tone,
+                  int busy, const char *const *actions, int n_actions) {
     if (SAR_UI_HAS(b, SarUiBuilder, list_item2) && b->list_item2) {
         SarUiListItem it = {.size = sizeof it, .flags = busy ? SAR_UI_BUSY : 0, .id = id, .title = name, .detail = detail,
-                            .icon = {.kind = SAR_UI_ICON_AVATAR, .name = name}, .tone = tone, .actions = actions,
+                            .icon = {.kind = SAR_UI_ICON_AVATAR, .texture = picture, .name = name}, .tone = tone, .actions = actions,
                             .n_actions = n_actions};
         return b->list_item2(b, &it);
     }
@@ -215,7 +223,7 @@ static void friends_build(const SarUiBuilder *b, void *user) {
         for (int i = 0; i < v.list.nincoming; i++) {
             const char *name = v.list.incoming[i].name;
             snprintf(id, sizeof id, "r:%s", name);
-            int r = person(b, id, name, T(K("sfmp.friends.asks", "Wants to be your friend")), SAR_UI_TONE_INFO, 0, answers, 2);
+            int r = person(b, id, name, 0, T(K("sfmp.friends.asks", "Wants to be your friend")), SAR_UI_TONE_INFO, 0, answers, 2);
             if (r == 2 && !v.busy) act(FRIENDS_ACCEPT, name);
             if (r == 3 && !v.busy) act(FRIENDS_DECLINE, name);
         }
@@ -239,7 +247,8 @@ static void friends_build(const SarUiBuilder *b, void *user) {
                            : f->sent == INVITE_FAILED ? T(K("sfmp.invite.not_sent", "Not sent")) : NULL;
         int can_invite = held && !going && f->sent != INVITE_SENT && f->state != INVITE_FRIEND_ELSEWHERE;
         char said[200];
-        int r = person(b, id, f->name, mark ? mark : invite_state_text(b, f, said, sizeof said), f->sent == INVITE_FAILED ? SAR_UI_TONE_WARN : kTone[state], going,
+        uint32_t picture = ui_avatar_texture(avatar_of(&v, f->name));   // asked for here: this friend is on screen
+        int r = person(b, id, f->name, picture, mark ? mark : invite_state_text(b, f, said, sizeof said), f->sent == INVITE_FAILED ? SAR_UI_TONE_WARN : kTone[state], going,
                        can_invite ? with_invite : only_remove, can_invite ? 2 : 1);
         if (can_invite && r == 2) invite_send_to(f->name);
         else if (r == (can_invite ? 3 : 2)) snprintf(G.remove, sizeof G.remove, "%s", f->name);
@@ -257,7 +266,7 @@ static void friends_build(const SarUiBuilder *b, void *user) {
         for (int i = 0; i < v.list.noutgoing; i++) {
             const char *name = v.list.outgoing[i].name;
             snprintf(id, sizeof id, "o:%s", name);
-            if (person(b, id, name, T(K("sfmp.friends.waiting", "Waiting for their answer")), SAR_UI_TONE_DIM, 0, cancel, 1) == 2 && !v.busy)
+            if (person(b, id, name, 0, T(K("sfmp.friends.waiting", "Waiting for their answer")), SAR_UI_TONE_DIM, 0, cancel, 1) == 2 && !v.busy)
                 act(FRIENDS_CANCEL, name);
         }
         b->list_end(b);

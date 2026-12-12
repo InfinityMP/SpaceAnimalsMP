@@ -400,6 +400,7 @@ static void on_close(void *user) {
     g_ui = NULL;   // the registrations are gone; a job that ends later tells nobody
     invite_ui_closed();
     ui_welcome_closed();
+    ui_avatar_closed();
     i18n_closed();
 }
 
