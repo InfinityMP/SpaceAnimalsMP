@@ -287,6 +287,20 @@ static void friends_build(const SarUiBuilder *b, void *user) {
     }
 }
 
+// The player's own Discord avatar's texture, when the friends list is of this gamertag and it is tied (myAvatarUrl);
+// 0: the initials. The UI thread (a build): asks for it as the drawer asks for a friend's.
+uint32_t ui_friends_my_avatar(const char *name) {
+    static FriendsView v;   // the UI thread's
+    friends_view(&v);
+    if (!name || !name[0] || !v.loaded || !v.list.my_avatar_url[0]) return 0;
+    for (const char *a = name, *b = v.name;; a++, b++) {   // the server's spelling may differ in case
+        char x = *a >= 'A' && *a <= 'Z' ? (char)(*a + 32) : *a, y = *b >= 'A' && *b <= 'Z' ? (char)(*b + 32) : *b;
+        if (x != y) return 0;
+        if (!x) break;
+    }
+    return ui_avatar_texture(v.list.my_avatar_url);
+}
+
 int ui_friends_requests(void) {
     int requests = 0;
     friends_counts(NULL, &requests);

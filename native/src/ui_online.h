@@ -51,6 +51,7 @@ void ui_friends_entry_build(const SarUiBuilder *b, void *user);   // Friends in 
 int ui_friends_requests(void);                                 // friend requests waiting for the player: the badge
 void ui_friends_changed(void);                                 // the friends service's view changed: the toasts
 void ui_friends_reset(void);
+uint32_t ui_friends_my_avatar(const char *name);               // the player's own Discord avatar (a build); 0: initials
 
 // ---- ui_discord_link.c: DISCORD_REQUIRED, the popup that sends the player to #my-account in the Infinity Discord server
 int ui_discord_link_register(const SarUiApi *ui);   // the popup's page; 1 registered

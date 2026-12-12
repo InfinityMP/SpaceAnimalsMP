@@ -710,14 +710,14 @@ static int result_said(const SarUiBuilder *b, const OnlineSnapshot *s, const cha
     return 1;
 }
 
-// The gamertag's card: a disc with its first letter, and where it is registered.
+// The gamertag's card: its Discord avatar over a disc with its first letter, and where it is registered.
 static void account_card(const SarUiBuilder *b, const OnlineSnapshot *s, const char *host) {
     char text[400];
     if (s->acct.checked) sfmp_trf(b, text, sizeof text, K("sfmp.profile.registered_on", "Registered on {server}"), "server", host, NULL);
     else
         sfmp_trf(b, text, sizeof text, K("sfmp.profile.unchecked", "On {server}. The PIN has not been checked with the server yet."),
                  "server", host, NULL);
-    SarUiIcon who = {SAR_UI_ICON_AVATAR, 0, s->name};
+    SarUiIcon who = {SAR_UI_ICON_AVATAR, ui_friends_my_avatar(s->name), s->name};
     b->card(b, "profile.card", s->name, text, &who, s->acct.checked ? SAR_UI_TONE_OK : SAR_UI_TONE_NORMAL);
 }
 
