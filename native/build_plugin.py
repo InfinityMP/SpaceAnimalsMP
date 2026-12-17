@@ -338,13 +338,18 @@ def test(zig):
         # the account's pages talk to a fake seat server on 127.0.0.1 (the mod core's tests/fake_seat.py)
         portfile = pathlib.Path(side) / "port-seat"
         seat = subprocess.Popen([sys.executable, "-I", str(HERE / "tests" / "seat_with_ca.py"), str(modcore.TESTS / "fake_seat.py"), str(portfile)])
+        # the server list's directory is a fake beholder that lists no server (the mod core would ask the release's otherwise)
+        bfile = pathlib.Path(side) / "port-beholder"
+        beholder = subprocess.Popen([sys.executable, "-I", str(modcore.TESTS / "fake_beholder.py"), str(bfile), "0", "0"])
         try:
             modcore.wait_portfile(portfile, seat, "fake_seat.py")
+            modcore.wait_portfile(bfile, beholder, "fake_beholder.py")
             env = dict(os.environ, NO_PROXY="127.0.0.1", no_proxy="127.0.0.1")
-            r = subprocess.run([str(exe), tmp, str(HERE / "hooks.txt"), str(portfile)], env=env)
+            r = subprocess.run([str(exe), tmp, str(HERE / "hooks.txt"), str(portfile), str(bfile)], env=env)
         finally:
-            seat.kill()
-            seat.wait()
+            for fake in (seat, beholder):
+                fake.kill()
+                fake.wait()
     return r.returncode
 
 

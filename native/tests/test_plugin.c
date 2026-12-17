@@ -8,6 +8,8 @@
 #include "../src/ui_online.h"
 void ui_discord_link_reset(void);   // ui_discord_link.c (SFMP_TESTING): the 5 minutes start over
 #include "online/core.h"
+#include "online/servers.h"
+#include "online/store.h"
 #include "plat.h"
 #include "plat_http.h"
 
@@ -144,6 +146,10 @@ static uint64_t fk_guest_alloc(size_t size) { g_guest_allocs++; return (uint64_t
 static void fk_guest_free(uint64_t addr) { g_guest_frees++; free((void *)(uintptr_t)addr); }
 
 static void reset(void) {
+    {   // each test starts with no sign-in in the (tests') shared account store
+        char spath[700];
+        if (store_path(spath, sizeof spath)) remove(spath);
+    }
     g_nov = 0; g_nsettings = 0; g_original = NULL; g_nloaded = 0;
     netsock_test_reset();
     g_notice[0] = 0; g_created = g_signalled = 0;
@@ -1034,6 +1040,7 @@ static void test_features(void) {
     CHECK(online_set_lobby("198.51.100.1", 0) == 0);       // and never after
     CHECK(!strcmp(g_cfg.server, "192.0.2.7"));
     CHECK(online_set_lobby("", 0) == 0);
+    servers_set_beholder("");                              // (the core keeps the address it read until told: the next tests ask the fake one)
 
     // bug_report = 1: the zip is saved at the close, and the setting cleared
     reset();
@@ -1522,7 +1529,7 @@ static const char *fu_text(void *ctx, const char *key, const char *fallback) {
     static const char *const kCatalog[][2] = {
         {"sfmp.setup.provider_about", "QUEM OPERA OS SERVIDORES"},
         {"sfmp.community.notice", "Discord ({url}) SpaceAnimalsMP"},
-        {"sfmp.srv.no_directory", "SEM LISTA: {provider}"},
+        {"sfmp.srv.empty", "SEM LISTA AGORA"},
         {"npln.update.feed_http", "Lista: HTTP %d."},
         {"npln.update.install_failed", "Falhou: %s"},   // a conversion the English text has not
     };
@@ -1849,7 +1856,7 @@ static void test_ui(void) {
     CHECK(g_built.toggles == 0 && strstr(g_text, "Back") == NULL);
     for (int i = 0; i < 100 && !setting_is("provider", "starfoxmp"); i++) usleep(50000);
     CHECK(setting_is("provider", "starfoxmp"));
-    CHECK(ui_until("setup", "Infinity lists no servers yet") && strstr(g_text, "Type an address") != NULL);
+    CHECK(ui_until("setup", "No server is listed right now") && strstr(g_text, "Type an address") != NULL);   // (the fake directory lists none)
     CHECK(g_built.toggles == 0 && strstr(g_text, "Choose your provider") == NULL);   // no Back to the provider step
     ui_build("setup", 1);                                // shown anew: the first step that is not settled
     CHECK(strstr(g_text, "Step 2 of 4") != NULL);
@@ -1960,7 +1967,7 @@ static void test_ui(void) {
           strstr(g_text, "Choose your provider") != NULL);
     g_press = "setup.provider.0";
     ui_build("setup", 0);
-    CHECK(ui_until("setup", "SEM LISTA: Infinity"));
+    CHECK(ui_until("setup", "SEM LISTA AGORA"));
     for (int i = 0; i < 100 && !setting_is("provider", "starfoxmp"); i++) usleep(50000);
     static const char kHttp[] = "The release list could not be read (HTTP %d). Try again later.", kFailed[] = "The update could not be installed.";
     CHECK(!strcmp(npln_tr("update.feed_http", kHttp), "Lista: HTTP %d.") && npln_tr("update.install_failed", kFailed) == kFailed);
@@ -2877,6 +2884,71 @@ static void test_prof(void) {
     CHECK(n < sizeof small && strlen(small) == n);
 }
 
+// ---- the Infinity launcher's account: the shared account store (online/store.h) holds a Discord sign-in (a device key) and
+// the settings name only the server and say the store is in use. The core copies the account into the settings a moment
+// after the start; the seat starts with it, and the 43-character key goes through whole.
+static void fake_post(const char *seat_url, const char *path, const char *json) {
+    char url[300], body[256];
+    snprintf(url, sizeof url, "%s%s", seat_url, path);
+    PlatHttpResult h = plat_http("POST", url, NULL, json, body, sizeof body, 5000);
+    CHECK(h.status / 100 == 2);
+}
+static void test_launcher_account(const char *seat_url) {
+    if (!seat_url) return;
+    // a Discord sign-in at the fake, which plays an Identity Provider (the server and `identity` are one address): Rafa's device key
+    char localhost[100], idp[300];   // the same fake under another spelling of its address: another identity origin
+    snprintf(localhost, sizeof localhost, "http://localhost:%s", strrchr(seat_url, ':') + 1);
+    CHECK(seatapi_accounts_base(seat_url, localhost, idp, sizeof idp) == 1 && seatapi_is_identity(idp));
+    fake_post(seat_url, "/test/v1/config", "{\"discord\": true}");
+    SeatApiSignin begin;
+    memset(&begin, 0, sizeof begin);
+    CHECK(seatapi_signin_begin(idp, "Test PC", &begin).status == 200);
+    fake_post(seat_url, "/test/v1/discord", "{\"as\": \"Rafa\"}");
+    SeatApiSigninState st;
+    memset(&st, 0, sizeof st);
+    CHECK(seatapi_signin_poll(idp, begin.poll_token, &st).status == 200 && st.state == SEATAPI_SIGNIN_DONE);
+    CHECK(seatapi_is_device_key(st.secret) && strlen(st.secret) == SEATAPI_DEVICE_KEY_LEN);
+    fake_post(seat_url, "/test/v1/config", "{\"discord\": false}");
+    fake_accept(localhost, "Rafa", st.secret);
+
+    ui_reset();   // an empty store, then the launcher's account in it
+    g_nsettings = 0;
+    char cfg[200];
+    snprintf(cfg, sizeof cfg, "{\"identity\": \"%s\"}", localhost);   // the server names its Identity Provider, as the real ones do
+    fake_post(seat_url, "/test/v1/config", cfg);
+    StoreAccount acct;
+    memset(&acct, 0, sizeof acct);
+    snprintf(acct.name, sizeof acct.name, "%s", st.name);
+    snprintf(acct.pin, sizeof acct.pin, "%s", st.secret);
+    acct.consent = 1;
+    acct.discord = 1;
+    CHECK(store_put(idp, &acct) == 1);
+
+    set("update", "off");
+    set("discord_shown", "1");
+    mode_env("online");
+    set("seat", seat_url);          // what the launcher writes: the server, its Identity Provider, and that the store is in use
+    set("identity", localhost);
+    set("infinity.store", "1");
+    char no_ca[600];
+    snprintf(no_ca, sizeof no_ca, "%s/lobby-ca.pem", g_mod_dir);
+    remove(no_ca);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_cfg.mode == SFMP_ONLINE);
+    // no PIN typed anywhere: the seat is the launcher's player's
+    CHECK(seat_ticket_wait(8000) == 1 && g_cfg.ticket[0] != 0);
+    char who[64] = "";
+    CHECK(seat_gamertag(who, sizeof who) == 1 && !strcmp(who, "Rafa"));
+    CHECK(setting_is("pin_name", "Rafa") && setting_is("pin", st.secret) && setting_is("consent18", "1"));
+    CHECK(ui_until("connection", "Connected as Rafa"));
+    ui_build("profile", 0);
+    CHECK(strstr(g_text, "Show My PIN") == NULL && strstr(g_text, st.secret) == NULL);   // a key is no PIN: never shown
+    if (g_ui_close) g_ui_close(NULL);
+    if (g_exit_cb) g_exit_cb(g_exit_user);
+    sfmp_log_open();
+    fake_post(seat_url, "/test/v1/config", "{\"identity\": \"\"}");
+    memset(&st, 0, sizeof st);
+    memset(&acct, 0, sizeof acct);
+}
 int main(int argc, char **argv) {
 #ifdef _WIN32
     _putenv("SFMP_DIRECTORY=none");   // the release's directory is never asked by a test
@@ -2884,6 +2956,26 @@ int main(int argc, char **argv) {
     setenv("SFMP_DIRECTORY", "none", 1);
 #endif
     snprintf(g_mod_dir, sizeof g_mod_dir, "%s", argc > 1 ? argv[1] : ".");
+    if (argc > 4) {   // argv[4]: the file of a fake beholder (its "beholder <port>" line), the server list's directory
+        char lines[256] = "";
+        long n = plat_read_file(argv[4], lines, sizeof lines - 1);
+        const char *at = n > 0 ? strstr(lines, "beholder ") : NULL;
+        if (at && atoi(at + 9) > 0) {
+            char dir[64];
+            snprintf(dir, sizeof dir, "SFMP_DIRECTORY=http://127.0.0.1:%d", atoi(at + 9));
+#ifdef _WIN32
+            _putenv(dir);
+#else
+            setenv("SFMP_DIRECTORY", dir + 16, 1);
+#endif
+        }
+    }
+    {   // the shared account store (online/store.h) is the tests' own: never the user's (the Infinity launcher's)
+        char sdir[600];
+        snprintf(sdir, sizeof sdir, "%s/account-store", g_mod_dir);
+        plat_mkdirs(sdir);
+        store_set_dir(sdir);
+    }
     g_hooks_path = argc > 2 ? argv[2] : NULL;
     static char seat_url[64];   // the fake seat server (argv[3]: the file with its port); none: that part is skipped
     char port[16] = "";
@@ -2906,6 +2998,7 @@ int main(int argc, char **argv) {
     test_avatar();
     test_held_sign_in();
     test_ui_online(seat_url[0] ? seat_url : NULL);
+    test_launcher_account(seat_url[0] ? seat_url : NULL);
     test_seat();
     test_invite_parse();
     test_invite_ui();

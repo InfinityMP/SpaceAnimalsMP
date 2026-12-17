@@ -329,7 +329,7 @@ static int friends_wanted(void) {
 static void invite_thread(void *arg) {
     (void)arg;
     static SeatApiFriends friends;
-    char server[256], accounts[300], name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_PIN_LEN + 1], token[160] = "";
+    char server[256], accounts[300], name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_SECRET_MAX + 1], token[160] = "";
     while (!atomic_load(&g_stop) &&
            !seat_credentials(server, sizeof server, accounts, sizeof accounts, name, sizeof name, pin, sizeof pin)) {
         atomic_store(&g_wake, 0);

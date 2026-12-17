@@ -872,12 +872,13 @@ void ui_profile_build(const SarUiBuilder *b, void *user) {
 
     account_card(b, &s, host);
     if (b->opened && a->pin_shown && !a->pin_new) account_show_pin(0);   // a PIN left on screen is not shown again unasked
-    if (!result_said(b, &s, host))
+    const int keyed = s.pin_is_key || s.discord_made;   // signed in with Discord (the Infinity launcher's account): no PIN to show
+    if (!result_said(b, &s, host) && !keyed)
         b->text(b, SAR_UI_TONE_DIM, T(K("sfmp.profile.pin_key", "Its PIN is the key to this gamertag on another device.")));
     if (busy) b->busy(b, T(K("sfmp.srv.asking", "Asking the server...")));
     else run_line(b, s.name, s.server);
 
-    if (!pin_once(b, a)) {   // the PIN on demand: read from the settings when asked, forgotten when hidden
+    if (!keyed && !pin_once(b, a)) {   // the PIN on demand: read from the settings when asked, forgotten when hidden
         char pin[SEATAPI_PIN_LEN + 1];
         if (a->pin_shown && account_pin(pin)) {
             SAY(SAR_UI_TONE_OK, K("sfmp.profile.your_pin", "Your PIN: {pin}"), "pin", pin);

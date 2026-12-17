@@ -99,6 +99,20 @@ static void account_changed(void) {
     if (s.acct.op == ACCOUNT_OP_CHECK || s.acct.op == ACCOUNT_OP_CONSENT || s.acct.op == ACCOUNT_OP_NONE) return;
     online_core_post(job_seat_apply, NULL);
 }
+// The shared account store (the Infinity launcher's sign-in, online/store.h) fills pin_name, pin and consent18 in the
+// settings on the core's worker, a moment after the start and whenever another game changes it. That is no account
+// action (acct.seq stays), so the seat is asked here: it starts with the account that came, or follows a change, while
+// the game has not signed in (seat_apply does nothing for the same account, and nothing once the game signed in).
+static void account_followed(const OnlineSnapshot *s) {
+    static atomic_ullong seen;
+    if (!s->account_read) return;
+    char sig[400];
+    snprintf(sig, sizeof sig, "%s|%s|%s|%d|%d|%d", s->server, s->accounts, s->name, s->has_pin, s->pin_is_key, s->consent);
+    unsigned long long h = 1469598103934665603ull;   // FNV-1a: a change of any of them
+    for (const char *c = sig; *c; c++) h = (h ^ (unsigned char)*c) * 1099511628211ull;
+    if (atomic_exchange(&seen, h) != h && g_cfg.mode == SFMP_ONLINE) online_core_post(job_seat_apply, NULL);
+}
+
 // After every change of the core's state: the menu's sidebar follows the setup, and the friends service the account.
 static void online_changed(void) {
     static atomic_uint seen;
@@ -108,6 +122,7 @@ static void online_changed(void) {
     int step = ui_online_step();
     if (atomic_exchange(&seen, s.acct.seq) != s.acct.seq || atomic_exchange(&was, step) != step) friends_wake();
     ui_nav_sync();
+    account_followed(&s);
 }
 
 // ---- friends (online/friends.h): one list for the friends drawer and the invitation picker (invite.c), which the
@@ -273,7 +288,7 @@ void features_bug_report(void *result) {
     in.mod_version = SFMP_VERSION;
     in.recomp_version = g_api->port_version;
     in.network = network;
-    char pin[16] = "";
+    char pin[SEATAPI_SECRET_MAX + 1] = "";   // a PIN or a device key: both are blotted out of the report
     set_get("pin", pin, sizeof pin);
     int ns = 0;
     if (g_cfg.ticket[0]) in.secrets[ns++] = g_cfg.ticket;

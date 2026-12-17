@@ -6,14 +6,18 @@
 // Settings (the mod's settings of the instance; each also from the environment, for the dev loop):
 //   seat       / SFMP_SEAT        the seat server ("http://host:7000"); none: no account, dev tokens as before
 //   pin_name   / SFMP_PIN_NAME    the gamertag
-//   pin        / SFMP_PIN         its PIN; empty with a gamertag: the gamertag is registered and its PIN kept here
+//   pin        / SFMP_PIN         its PIN, or the device key of a Discord sign-in ("d.<8 hex>.<32 hex>", the Infinity
+//                                 launcher's); empty with a gamertag: the gamertag is registered and its PIN kept here
 //   consent18  / SFMP_CONSENT18   "1": the player accepted the server's privacy policy (friends need it). The server's
 //                                 word counts: only the pages accept a policy for the player (or the environment's "1",
 //                                 for the dev loop), and a new policy is asked about again
 //   friend_add / SFMP_FRIEND_ADD  gamertags to befriend, comma-separated: asks them, or accepts their request;
 //                                 cleared once sent
 // The mod's pages (ui_online.c: Servers and Profile) write the first four through the mod core's account
-// (online/account.h, whose server setting is `seat`); on a runtime without pages they are written by hand.
+// (online/account.h, whose server setting is `seat`); on a runtime without pages they are written by hand. A player
+// signed in to the Infinity launcher has them filled from the shared account store (online/store.h) by the core: the
+// settings then hold only `seat`, `identity` and infinity.store = 1, and the account lands a moment after the start
+// (features.c online_changed asks seat_apply for the seat then).
 //
 // One thread of its own: register if asked, join the seat queue, poll until seated (the ticket and the lobby's
 // address), then keep the seat by polling as the server asks; leave at exit. A seat server that does not answer is
@@ -33,7 +37,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char g_base[256], g_name[SEATAPI_NAME_MAX + 1], g_pin[SEATAPI_PIN_LEN + 1];
+// g_pin: what the account signs in with: its PIN, or the device key of a Discord sign-in (SEATAPI_SECRET_MAX)
+static char g_base[256], g_name[SEATAPI_NAME_MAX + 1], g_pin[SEATAPI_SECRET_MAX + 1];
 // The accounts address (seatapi_accounts_base): the server's Identity Provider, tagged, or the server itself. The
 // account, its friends and its consent are there; the seat is at g_base.
 static char g_accounts[300];
@@ -238,33 +243,64 @@ static void seat_thread(void *arg) {
     if (g_session_id[0]) seatapi_leave(g_base, g_session_id, g_session_key);
 }
 
-// g_life held and no thread running. quiet: a change from the pages, which say themselves what is missing.
-static int start_locked(int quiet) {
-    char seat[256], base[256], name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_PIN_LEN + 1];
+// The account the settings hold (seat, pin_name, pin, identity). 1 when there is a seat server and a valid gamertag; with
+// quiet 0, what is wrong is said. The PIN may be empty (a gamertag to register), or a device key.
+typedef struct Account {
+    char base[256], accounts[300], name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_SECRET_MAX + 1];
+} Account;
+
+static int account_read(Account *a, int quiet) {
+    char seat[256], identity[256];
+    memset(a, 0, sizeof *a);
     if (!setting("seat", "SFMP_SEAT", seat, sizeof seat)) return 0;
-    if (!seatapi_base(seat, base, sizeof base)) { sfmp_log("seat: \"%s\" is no seat server", seat); return 0; }
-    setting("pin_name", "SFMP_PIN_NAME", name, sizeof name);
-    setting("pin", "SFMP_PIN", pin, sizeof pin);
-    if (!seatapi_name_ok(name)) {
+    if (!seatapi_base(seat, a->base, sizeof a->base)) { sfmp_log("seat: \"%s\" is no seat server", seat); return 0; }
+    setting("pin_name", "SFMP_PIN_NAME", a->name, sizeof a->name);
+    setting("pin", "SFMP_PIN", a->pin, sizeof a->pin);
+    if (!seatapi_name_ok(a->name)) {
         if (!quiet)
             sfmp_notice(10, K("sfmp.seat.choose_tag", "SpaceAnimalsMP: choose a gamertag (ONLINE in the menu, F1: 3-16 letters, digits, _ or -)"),
                         NULL);
         return 0;
     }
-    if (pin[0] && !seatapi_pin_ok(pin)) {
+    if (a->pin[0] && !seatapi_pin_ok(a->pin)) {
         if (!quiet) sfmp_notice(10, K("sfmp.seat.pin_bad", "SpaceAnimalsMP: the PIN in the mod's settings is not 6 digits"), NULL);
         return 0;
     }
-    char identity[256], accounts[300];
     setting("identity", "SFMP_IDENTITY", identity, sizeof identity);   // the server's Identity Provider, if it names one
-    if (!seatapi_accounts_base(base, identity, accounts, sizeof accounts)) snprintf(accounts, sizeof accounts, "%s", base);
+    if (!seatapi_accounts_base(a->base, identity, a->accounts, sizeof a->accounts)) snprintf(a->accounts, sizeof a->accounts, "%s", a->base);
+    return 1;
+}
+
+// 1 when the settings say this player signs in through the shared account store (the Infinity launcher's sign-in) and
+// no gamertag is there yet: the store is read by the online core a moment after the start (online/account.c), and a
+// seat that starts with nothing now is started again by seat_apply when it lands.
+static int store_pending(void) {
+    char on[8], name[SEATAPI_NAME_MAX + 1];
+    return setting("infinity.store", "SFMP_STORE", on, sizeof on) && !strcmp(on, "1") && !setting("pin_name", "SFMP_PIN_NAME", name, sizeof name);
+}
+
+// 1 while the store is in use and the seat is not yet there for it: no gamertag in the settings (the pull has not landed),
+// or one that seat_apply has not started the seat with yet.
+static int store_waiting(void) {
+    char on[8];
+    if (!setting("infinity.store", "SFMP_STORE", on, sizeof on) || strcmp(on, "1")) return 0;
+    Account a;
+    int ready = account_read(&a, 1);
+    memset(&a, 0, sizeof a);
+    return ready || store_pending();
+}
+
+// g_life held and no thread running. quiet: a change from the pages, which say themselves what is missing.
+static int start_locked(int quiet) {
+    Account a;
+    if (!account_read(&a, quiet)) return 0;
     plat_lock(&g_id_lock);
-    snprintf(g_base, sizeof g_base, "%s", base);
-    snprintf(g_accounts, sizeof g_accounts, "%s", accounts);
-    snprintf(g_name, sizeof g_name, "%s", name);
-    snprintf(g_pin, sizeof g_pin, "%s", pin);
+    snprintf(g_base, sizeof g_base, "%s", a.base);
+    snprintf(g_accounts, sizeof g_accounts, "%s", a.accounts);
+    snprintf(g_name, sizeof g_name, "%s", a.name);
+    snprintf(g_pin, sizeof g_pin, "%s", a.pin);
     plat_unlock(&g_id_lock);
-    memset(pin, 0, sizeof pin);
+    memset(&a, 0, sizeof a);
     g_session_id[0] = g_session_key[0] = 0;
     atomic_store(&g_stop, 0);
     atomic_store(&g_ended, 0);
@@ -290,7 +326,7 @@ int seat_start(void) {
     plat_lock(&g_life);
     stop_locked();
     atomic_store(&g_taken, 0);
-    int on = start_locked(0);
+    int on = start_locked(store_pending());   // (quiet while the launcher's account is still on its way)
     if (on) atomic_store(&g_invites, 1);   // plugin.c starts invite.c after a seat that started
     plat_unlock(&g_life);
     return on;
@@ -303,8 +339,16 @@ int seat_start(void) {
 int seat_apply(void) {
     if (g_cfg.mode != SFMP_ONLINE) return 0;
     plat_lock(&g_life);
-    int open = !atomic_load(&g_taken) && !online_lobby_fixed(), on = 0;
-    if (open) {
+    int open = !atomic_load(&g_taken) && !online_lobby_fixed(), on = 0, same = 0;
+    if (open && atomic_load(&g_active)) {   // the same account as the seat runs with (the store said what it said before): as it is
+        Account a;
+        plat_lock_shared(&g_id_lock);
+        same = account_read(&a, 1) && !strcmp(a.base, g_base) && !strcmp(a.accounts, g_accounts) && !strcmp(a.name, g_name) &&
+                   !strcmp(a.pin, g_pin);
+        plat_unlock_shared(&g_id_lock);
+        memset(&a, 0, sizeof a);
+    }
+    if (open && !same) {
         int ours = atomic_load(&g_ready);
         stop_locked();
         if (ours) g_cfg.ticket[0] = 0;   // the seat that was left gave it
@@ -353,6 +397,9 @@ int seat_credentials(char *server, size_t scap, char *accounts, size_t acap, cha
 }
 
 int seat_ticket_wait(int ms) {
+    // The launcher's account may still be on its way from the shared store (a moment after the start): the game's
+    // sign-in waits for it, a little, before it counts as signed in with nothing. (Before g_taken: that is the end of seat_apply.)
+    for (int t = 0; t < 2000 && t < ms && !atomic_load(&g_active) && store_waiting(); t += 50) plat_sleep_ms(50);
     plat_lock(&g_life);   // after a seat_apply that runs now, and before any later one
     atomic_store(&g_taken, 1);
     plat_unlock(&g_life);
