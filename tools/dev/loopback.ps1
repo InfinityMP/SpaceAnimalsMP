@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+# Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+# (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 # The development loop: a local SpaceAnimalsMP server on 127.0.0.1 and two game instances on it.
 #
 #   tools/dev/loopback.ps1 [-Sar <SpaceAnimalsRecomp install>] [-Server <server.exe>] [-Identity <url>] [-ServerOnly] [-Stop]

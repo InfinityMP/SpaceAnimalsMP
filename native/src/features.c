@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // The player-facing features (adapted from MKWMP's). Each is driven by a setting in mod-settings/starfoxmp.ini and
 // answers with a notice and a line in starfoxmp.log; where SpaceAnimalsRecomp offers extension("ui", 1), ui.c shows
 // the same on a page.

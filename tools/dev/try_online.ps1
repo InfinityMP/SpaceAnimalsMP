@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+# Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+# (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 # Dev loop, one try: rebuild and install the mod, start one instance on the given exe, walk it to ONLINE BATTLE,
 # then print what the mod, the runtime's sockets and the lobby saw. The dev server must be up (loopback.ps1 -ServerOnly).
 #   tools/dev/try_online.ps1 [-Exe recomp_main_combo3.exe] [-Instance 1] [-Settle 45]

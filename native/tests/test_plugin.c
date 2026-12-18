@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // The plugin against a fake SpaceAnimalsRecomp: its init, the trace hook and the online overrides, run on the host.
 // Guest addresses are host addresses (sar_plugin.h), so host buffers stand in for guest memory, and a "guest
 // function" is a host SarGuestFn whose address the fake runtime calls.
@@ -2309,6 +2313,18 @@ static void test_ui_online(const char *seat_url) {
     CHECK(step_until(UI_STEP_SERVER));
     ui_build("account", 1);
     CHECK(ui_until("account", "No server answers right now."));
+    // About, in every state: NobodyPlaysLonelyNow's attribution line as written, its link a press away, the license
+    // and SpaceAnimalsMP's source
+    CHECK(strstr(g_text, "Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow\n") != NULL);
+    CHECK(strstr(g_text, "GNU AGPL-3.0-or-later + ADDITIONAL-TERMS.md") != NULL &&
+          strstr(g_text, "https://github.com/InfinityMP/SpaceAnimalsMP") != NULL);
+    g_opened_url[0] = 0;
+    g_press = "about.npln";
+    ui_build("account", 0);
+    CHECK(!strcmp(g_opened_url, "https://github.com/InfinityMP/NobodyPlaysLonelyNow"));
+    g_press = "about.source";
+    ui_build("account", 0);
+    CHECK(!strcmp(g_opened_url, "https://github.com/InfinityMP/SpaceAnimalsMP"));
     page_build("sfmp.friends", 1);
     CHECK(strstr(g_text, "sign in on ONLINE > Account first") != NULL && g_built.text_rows == 0);
     account_end();

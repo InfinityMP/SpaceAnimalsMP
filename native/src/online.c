@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // Online mode: the game's own NPLN client, sent to a SpaceAnimalsMP lobby instead of the console maker's servers.
 //
 // The game runs the same NPLN stack as MKW (gRPC over TLS with its own OpenSSL, libjuice ICE for P2P),

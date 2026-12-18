@@ -754,16 +754,26 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "axum",
- "base64 0.22.1",
  "config",
- "ed25519-dalek",
+ "identity-token",
  "product",
  "rand 0.8.8",
+ "reqwest",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
  "tokio",
+]
+
+[[package]]
+name = "identity-token"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -936,6 +946,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "gateway",
+ "hmac",
+ "md-5",
+ "rand 0.8.8",
+ "rustls",
+ "rustls-pki-types",
+ "sha1",
+ "sha2",
+ "ticket",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+]
+
+[[package]]
 name = "npln-server"
 version = "0.1.1"
 dependencies = [
@@ -944,6 +973,7 @@ dependencies = [
  "gateway",
  "identity",
  "lobby",
+ "nex",
  "product",
  "rand 0.8.8",
  "rcgen",
@@ -955,6 +985,8 @@ dependencies = [
  "ticket",
  "time",
  "tokio",
+ "toml",
+ "tracing",
  "tracing-subscriber",
 ]
 
@@ -1842,6 +1874,7 @@ version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "185d8ab0dfbb35cf1399a6344d8484209c088f75f8f68230da55d48d95d43e3d"
 dependencies = [
+ "indexmap",
  "serde",
  "serde_spanned",
  "toml_datetime",

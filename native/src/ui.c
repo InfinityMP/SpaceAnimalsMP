@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // SpaceAnimalsMP's pages in SpaceAnimalsRecomp's menu (extension "ui", sar_ui.h). In the game: F1 (Insert; on a controller
 // Guide, or Back and Start together) opens the runtime's menu; the pages are the tab ONLINE after the runtime's own,
 // and Mods > SpaceAnimalsMP > Options. The sidebar shows what can be reached now:

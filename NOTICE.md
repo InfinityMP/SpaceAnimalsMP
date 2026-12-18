@@ -1,15 +1,25 @@
 # NOTICE
 
-SpaceAnimalsMP is free software under the **GNU General Public License, version 3 or later** (`LICENSE`).
-Copyright (C) 2026 Alexandre and contributors.
+SpaceAnimalsMP is free software under the **GNU Affero General Public License, version 3 or later** (`LICENSE`), with
+NobodyPlaysLonelyNow's additional terms (`npln/ADDITIONAL-TERMS.md`). Copyright (C) 2026 anarqz and contributors.
+
+> Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
+
+The mod shows that line, with this license and the source link https://github.com/InfinityMP/SpaceAnimalsMP, on its
+Account page (ONLINE > Account, About); the server prints it at start and with `--version`. Keep them there.
+
+Releases up to 0.3.4 were offered under the GNU General Public License, version 3 or later, and keep that license.
 
 ## NobodyPlaysLonelyNow and MKWMP
 
 The server's engine and the mod's game-independent modules are NobodyPlaysLonelyNow's
-(github.com/InfinityMP/NobodyPlaysLonelyNow, the git submodule `npln/`), Copyright (C) 2026 Alexandre and
-contributors, GNU General Public License, version 3 or later. That code is adapted from MKWMP
-(github.com/InfinityMP/mkwmp, same copyright and license) at its commit 7d3682a (release 1.9.1); `npln/NOTICE.md`
-says how.
+(github.com/InfinityMP/NobodyPlaysLonelyNow, the git submodule `npln/`), Copyright (C) 2026 anarqz and contributors,
+GNU AGPL, version 3 or later, with its additional terms (`npln/ADDITIONAL-TERMS.md`). That code is adapted from MKWMP
+(github.com/InfinityMP/mkwmp) at its commit 7d3682a (release 1.9.1); `npln/NOTICE.md` says how.
+
+The mod links NobodyPlaysLonelyNow's mod core under the additional permission of `npln/ADDITIONAL-TERMS.md` section 3:
+SpaceAnimalsRecomp, the program it runs inside, keeps its own license, while the mod core and the mod's code based on
+it stay under the GNU AGPL, with their source here.
 
 What is in this repository:
 

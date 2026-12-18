@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // Account, the ONLINE tab's one entry for getting connected: NPLN's shared Infinity Account page (npln/mod-core
 // infinity/inf_page.c), the one MKWRecompMP shows under Options > Account, drawn with SpaceAnimalsRecomp's builder.
 //
@@ -209,6 +213,22 @@ static void u_status(const InfUi *ui) {
 }
 #undef B
 
+// ---- About: the attribution line NobodyPlaysLonelyNow's license asks for (npln/ADDITIONAL-TERMS.md sections 1 and 3),
+// on every state of the page, as written and untranslated, its link one press away; beside it the license and where
+// SpaceAnimalsMP's source is.
+#define NPLN_URL "https://github.com/InfinityMP/NobodyPlaysLonelyNow"
+#define SFMP_SOURCE_URL "https://github.com/InfinityMP/SpaceAnimalsMP"
+static const char *const kAttribution = "Built on NobodyPlaysLonelyNow by anarqz, " NPLN_URL;
+static const char *const kLicenseLine = "GNU AGPL-3.0-or-later + ADDITIONAL-TERMS.md";
+static void about(const SarUiBuilder *b) {
+    b->section(b, T(K("sfmp.account.about", "About")));
+    b->text(b, SAR_UI_TONE_NORMAL, kAttribution);
+    if (b->button(b, "about.npln", NPLN_URL, SAR_UI_BUTTON_NORMAL)) ui_open_url(NPLN_URL);
+    b->text(b, SAR_UI_TONE_DIM, kLicenseLine);
+    b->text(b, SAR_UI_TONE_DIM, T(K("sfmp.account.source", "SpaceAnimalsMP's source code:")));
+    if (b->button(b, "about.source", SFMP_SOURCE_URL, SAR_UI_BUTTON_NORMAL)) ui_open_url(SFMP_SOURCE_URL);
+}
+
 void ui_account_build(const SarUiBuilder *b, void *user) {
     (void)user;
     ui_shown(UI_SEEN_PAGES);
@@ -230,6 +250,7 @@ void ui_account_build(const SarUiBuilder *b, void *user) {
         .sidebar = has_documents(b) && g_policy_page ? u_sidebar : NULL,
     };
     inf_page(&ui);
+    about(b);
 }
 
 static void open_url(const char *url) { ui_open_url(url); }

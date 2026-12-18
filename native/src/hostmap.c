@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // Which names the game looks up go where. Pure functions, unit-tested (tests/test_plugin.c).
 //
 // The game (update 2.0.0) builds its NPLN endpoints as "<tenant>.<env>.t.npln.srv.nintendo.net:443" (main 0x710418c300, format

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // Where the player's setup stands, for the sidebar, the friends shortcut and the game's sign-in (online.c). The pages
 // that set it up are NPLN's shared Account page (ui_account.c), as in MKWRecompMP: the mod's own setup, Connection,
 // Servers and Profile pages are gone with it.

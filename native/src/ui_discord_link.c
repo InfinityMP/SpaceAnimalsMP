@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // DISCORD_REQUIRED: the Identity Provider plays only gamertags tied to a Discord account, which the player ties in the
 // Infinity Discord server (#my-account: /link gamertag PIN). When a sign-in, a token or a seat comes back with it
 // (online_core_on_discord_required: the account's worker, the friends service, seat.c), a popup says where to go:

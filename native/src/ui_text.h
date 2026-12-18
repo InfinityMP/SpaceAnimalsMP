@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // The mod's texts inside a build (i18n.c), where the builder is `b`:
 //   T(K("sfmp.key", "English"))                              the text, the build's until it returns
 //   SAY(tone, K("sfmp.key", "Hello {name}"), "name", value)  a paragraph, each {name} replaced by the value after it
