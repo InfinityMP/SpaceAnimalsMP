@@ -11,6 +11,7 @@ its entry here: a `## <version>` heading, then the entry, with no other `## ` he
 - **Your gamertag stays.** If you already have a gamertag, you stay signed in. Account shows it with its server and seat.
 - **Infinity launcher accounts.** If you signed in with Discord in the Infinity launcher, the mod uses that account with no PIN.
 - **Discord avatars.** Your profile and your friends show their Discord avatars.
+- **A new license.** SpaceAnimalsMP, the mod and its server, is now under the GNU AGPL, version 3 or later, with NobodyPlaysLonelyNow's additional terms. Account ends with an About section: what the mod is built on, its license and a link to its source code. Earlier releases keep the GPL-3.0-or-later.
 
 ## 0.3.4 - 2026-12-12
 
