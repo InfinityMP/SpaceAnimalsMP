@@ -3,6 +3,10 @@
 What changed for players in each SpaceAnimalsMP release, newest first. The Release workflow takes a release's notes from
 its entry here: a `## <version>` heading, then the entry, with no other `## ` heading inside it.
 
+## 0.3.6 - 2026-12-18
+
+- **Server only: ready for the Identity Provider's new address.** Servers take sign-ins from https://id.infinitymp.dev as well as https://id.anarqz.dev, so Infinity accounts keep working when the Identity Provider moves. Nothing changes in the mod.
+
 ## 0.3.5 - 2026-12-17
 
 - **The official server moves to infinitymp.dev.** The mod now uses https://spaceanimalsmp.infinitymp.dev and lists servers from beholder.infinitymp.dev. If your settings still name the server's old address, they're moved to the new one once, at start. You stay signed in, with the same gamertag.
