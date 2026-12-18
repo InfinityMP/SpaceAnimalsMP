@@ -905,7 +905,7 @@ static void test_online_mode(void) {
     g_cfg.server_set = 0;
     g_notice[0] = 0;
     avail(&c);
-    CHECK(c.x[0] == 0x27c && strstr(g_notice, "choose a server and a gamertag") && online_lobby_fixed() == fixed);
+    CHECK(c.x[0] == 0x27c && strstr(g_notice, "sign in first (ONLINE > Account") && online_lobby_fixed() == fixed);
     snprintf(g_cfg.ticket, sizeof g_cfg.ticket, "sfmp1.x");
     avail(&c);
     CHECK(c.x[0] == 0);
@@ -1527,9 +1527,8 @@ static int fu_ask(void *ctx, const SarUiAsk *a) {
 // A runtime with the mod's catalogs (sar_ui.h "Languages"): a few keys in "another language"; the others are not there.
 static const char *fu_text(void *ctx, const char *key, const char *fallback) {
     static const char *const kCatalog[][2] = {
-        {"sfmp.setup.provider_about", "QUEM OPERA OS SERVIDORES"},
+        {"sfmp.community.join", "JUNTE-SE AO DISCORD"},
         {"sfmp.community.notice", "Discord ({url}) SpaceAnimalsMP"},
-        {"sfmp.srv.empty", "SEM LISTA AGORA"},
         {"npln.update.feed_http", "Lista: HTTP %d."},
         {"npln.update.install_failed", "Falhou: %s"},   // a conversion the English text has not
     };
@@ -1787,10 +1786,11 @@ static int page_until(const char *page, const char *want) {
     fprintf(stderr, "no \"%s\" in\n%s\n", want, g_text);
     return 0;
 }
-// The setup's state is known (the worker read the settings) and the sidebar followed it.
+// The setup's state is known (the worker read the settings) and the friends shortcut followed it.
 static int step_until(int step) {
     for (int i = 0; i < 400; i++) {
-        if (ui_online_step() == step && nav_shown("setup") == (step != UI_STEP_DONE)) return 1;
+        int shortcut = !g_shortcut.seen || !(g_shortcut.flags & SAR_UI_HIDDEN) == (step == UI_STEP_DONE);
+        if (ui_online_step() == step && shortcut) return 1;
         usleep(50000);
     }
     fprintf(stderr, "the setup is at step %d, not %d\n", ui_online_step(), step);
@@ -1806,60 +1806,46 @@ static void test_ui(void) {
 #else
     setenv("SFMP_UPDATE_API", "http://127.0.0.1:9", 1);
 #endif
-    // a first start: the sidebar page with its nine entries, the pages opened over it and the friends drawer, the tab
-    // ONLINE, the dock item and the shortcut (Y) to the drawer; and the Discord question
+    // a first start: the sidebar page with its six entries, the policy's drawer and the friends drawer, the tab ONLINE,
+    // the dock item and the shortcut (Y) to the drawer; no Discord question
     ui_reset();
     g_nsettings = 0;
     set("update", "off");
     mode_env("trace");
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0);
-    CHECK(g_npages == 6 && !strcmp(g_page_id, "options") && g_nnav == 9);
+    CHECK(g_npages == 3 && !strcmp(g_page_id, "options") && g_nnav == 6);
     CHECK(g_ntabs == 1 && !strcmp(g_tab_page, "options") && !strcmp(g_tab_title, "ONLINE") && !strcmp(g_tab_key, "sfmp.tab.online"));
     CHECK(g_nhome == 2 && g_ui_close != NULL);
     CHECK(g_shortcut.seen && g_shortcut.button == SAR_UI_BUTTON_Y && !strcmp(g_shortcut.page, "sfmp.friends"));
     {
-        int drawer = 0;
-        for (int i = 0; i < g_npages; i++) drawer += !strcmp(g_pages[i].id, "sfmp.friends") && g_pages[i].present == SAR_UI_PRESENT_DRAWER;
-        CHECK(drawer == 1);
+        int drawers = 0;
+        for (int i = 0; i < g_npages; i++)
+            drawers += (!strcmp(g_pages[i].id, "sfmp.friends") || !strcmp(g_pages[i].id, "sfmp.account.policy")) &&
+                       g_pages[i].present == SAR_UI_PRESENT_DRAWER;
+        CHECK(drawers == 2);
     }
-    CHECK(step_until(UI_STEP_PROVIDER));   // before the setup is built: that takes the only provider
-    // the welcome is not asked at the start, nor shown as a notice; the setup never asks it, Connection does, once
+    CHECK(step_until(UI_STEP_SERVER));
+    // the welcome is not asked at the start, nor shown as a notice, nor over Account while the player is not set up
     CHECK(g_nasked == 0 && !setting_is("discord_shown", "1") && strstr(g_notice, "Discord") == NULL);
-    ui_build("setup", 1);
+    ui_build("account", 1);
     CHECK(g_nasked == 0 && !setting_is("discord_shown", "1"));
-    ui_build("connection", 1);
-    CHECK(g_nasked == 1 && !strcmp(g_ask_id, "discord") && setting_is("discord_shown", "1"));
-    ui_build("connection", 0);
-    ui_build("connection", 1);
-    CHECK(g_nasked == 1);
-    if (g_ask_cb) {
-        g_ask_cb(NULL, "discord", -1);   // dismissed: nothing opens
-        CHECK(g_opened_url[0] == 0);
-        g_ask_cb(NULL, "discord", 0);
-        CHECK(strstr(g_opened_url, "discord.gg/CE4yubxBR4") != NULL);
-    }
-    // not connected: the sidebar shows the setup and what is always there; the shortcut is not shown
-    static const char *const kShown[] = {"setup", "updates", "bug", "community", "debug"};
-    static const char *const kHidden[] = {"connection", "servers", "profile", "friends"};
+    // not connected: Account and what is always there; Friends and the shortcut are not shown; every opening lands
+    // on Account
+    static const char *const kShown[] = {"account", "updates", "bug", "community", "debug"};
     for (int i = 0; i < 5; i++) {
         CHECK(nav_shown(kShown[i]) == 1);
         ui_build(kShown[i], 1);
-        CHECK(g_built.sections >= 1 && g_built.texts + g_built.busy + g_built.progress >= 1);
+        CHECK(g_built.sections + g_built.headings + g_built.busy >= 1);
     }
-    for (int i = 0; i < 4; i++) CHECK(nav_shown(kHidden[i]) == 0);
-    CHECK(!strcmp(page_start(), "setup") && (g_shortcut.flags & SAR_UI_HIDDEN));
+    CHECK(nav_shown("friends") == 0 && nav_shown("setup") == -1 && nav_shown("connection") == -1);
+    CHECK(!strcmp(page_start(), "account") && (g_shortcut.flags & SAR_UI_HIDDEN));
 
-    // Get connected, step 1: the providers. One today: nothing to choose, so it is taken and the setup goes on to the
-    // servers, with no way back to a step that asks nothing (the sidebar's first build of the setup above took it)
-    ui_build("setup", 1);
-    CHECK(ui_until("setup", "Step 2 of 4") && g_built.progress == 1);
-    CHECK(g_built.toggles == 0 && strstr(g_text, "Back") == NULL);
-    for (int i = 0; i < 100 && !setting_is("provider", "starfoxmp"); i++) usleep(50000);
-    CHECK(setting_is("provider", "starfoxmp"));
-    CHECK(ui_until("setup", "No server is listed right now") && strstr(g_text, "Type an address") != NULL);   // (the fake directory lists none)
-    CHECK(g_built.toggles == 0 && strstr(g_text, "Choose your provider") == NULL);   // no Back to the provider step
-    ui_build("setup", 1);                                // shown anew: the first step that is not settled
-    CHECK(strstr(g_text, "Step 2 of 4") != NULL);
+    // Account: the nearest official server is looked for by itself; the fake directory lists none, so the page says
+    // so, with Try again and Advanced (a server by its address)
+    ui_build("account", 1);
+    CHECK(ui_until("account", "No server answers right now.") && strstr(g_text, "Try again") != NULL &&
+          strstr(g_text, "Advanced") != NULL);
+    CHECK(ui_online_step() == UI_STEP_SERVER);
 
     // Debug mode: the setting and the trace's volume, at once, both ways
     g_press = "debug.on";
@@ -1937,17 +1923,14 @@ static void test_ui(void) {
     set("update", "off");
     mode_env("trace");
     g_ui_fake.size = offsetof(SarUiApi, data_dir);
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 6 && g_nnav == 9 && g_nasked == 0);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 3 && g_nnav == 6 && g_nasked == 0);
     CHECK(strstr(g_notice, "Discord") == NULL);   // no welcome at the start, as a notice either
     g_notice[0] = 0;
     g_press = "community.discord";
     ui_build("community", 1);
     CHECK(g_opened_url[0] == 0 && strstr(g_notice, "discord.gg/CE4yubxBR4") != NULL);
-    CHECK(step_until(UI_STEP_PROVIDER));
-    g_press = "setup.provider.0";
-    ui_build("setup", 0);
-    CHECK(ui_until("setup", "Step 2 of 4"));
-    for (int i = 0; i < 100 && !setting_is("provider", "starfoxmp"); i++) usleep(50000);   // (the worker is done with it)
+    CHECK(step_until(UI_STEP_SERVER));
+    CHECK(ui_until("account", "No server answers right now."));   // Account builds on it too
     if (g_ui_close) g_ui_close(NULL);
     // a runtime with the mod's catalogs: a text of the catalog is shown, in a build and in a notice, with its places
     // filled; a key the catalog lacks keeps its English text; the entries and the tab carry their keys; the mod
@@ -1960,20 +1943,16 @@ static void test_ui(void) {
     mode_env("trace");
     g_ui_fake.text = fu_text; g_ui_fake.format = fu_format;
     g_catalogs = 1;
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nnav == 9 && g_nav_keys == 9);
-    CHECK(step_until(UI_STEP_PROVIDER));
-    ui_build("setup", 1);
-    CHECK(strstr(g_text, "QUEM OPERA OS SERVIDORES") != NULL && strstr(g_text, "A provider runs") == NULL &&
-          strstr(g_text, "Choose your provider") != NULL);
-    g_press = "setup.provider.0";
-    ui_build("setup", 0);
-    CHECK(ui_until("setup", "SEM LISTA AGORA"));
-    for (int i = 0; i < 100 && !setting_is("provider", "starfoxmp"); i++) usleep(50000);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nnav == 6 && g_nav_keys == 6);
+    CHECK(step_until(UI_STEP_SERVER));
+    ui_build("community", 1);
+    CHECK(strstr(g_text, "JUNTE-SE AO DISCORD") != NULL && strstr(g_text, "Join SpaceAnimalsMP's Discord") == NULL &&
+          strstr(g_text, "Copy the invitation") != NULL);
     static const char kHttp[] = "The release list could not be read (HTTP %d). Try again later.", kFailed[] = "The update could not be installed.";
     CHECK(!strcmp(npln_tr("update.feed_http", kHttp), "Lista: HTTP %d.") && npln_tr("update.install_failed", kFailed) == kFailed);
     CHECK(npln_tr("update.feed_bad", kFailed) == kFailed);
     if (g_ui_close) g_ui_close(NULL);
-    CHECK(sfmp_tr(NULL, "sfmp.setup.provider_about", kFailed) == kFailed);   // the UI closed: the English text again
+    CHECK(sfmp_tr(NULL, "sfmp.community.join", kFailed) == kFailed);   // the UI closed: the English text again
 }
 
 // ui_welcome.c: on a runtime with popups the Discord welcome is a two-column popup, shown once, the first time
@@ -2022,8 +2001,8 @@ static uint32_t page_icon(const char *id) {
     return 0;
 }
 
-// ONLINE BATTLE of a player not set up yet: the sign-in is held while the welcome, then the setup are on screen, goes on
-// once the player may sign in, and is an account screen that was closed when the window goes.
+// ONLINE BATTLE of a player not set up yet: the sign-in is held while Account is on screen (no welcome before it), goes
+// on by itself once the player may sign in, and is an account screen that was closed when the window goes.
 typedef void (*HeldFrameFn)(SarCpu *c, uint64_t frame, void *user);
 static HeldFrameFn g_held_frame[8];
 static int g_nheld_frames;
@@ -2052,12 +2031,11 @@ static void held_frames(int n, const char *page, const char *entry) {
 }
 static void test_held_sign_in(void) {
     char ca[600];
-    for (int way = 0; way < 3; way++) {
+    for (int way = 0; way < 2; way++) {
         welcome_init();
         snprintf(ca, sizeof ca, "%s/lobby-ca.pem", g_mod_dir);
         write_pem(ca);
         mode_env("online");
-        if (way == 2) set("discord_shown", "1");
         g_ui_fake.open_entry = fu_open_entry;
         g_nheld_frames = 0;
         g_api_fake.on_guest_frame = fk_held_frame;
@@ -2065,7 +2043,7 @@ static void test_held_sign_in(void) {
         SarGuestFn avail = find("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE");
         CHECK(avail != NULL && g_nheld_frames > 0);
         if (!avail) return;
-        CHECK(step_until(UI_STEP_PROVIDER));
+        CHECK(step_until(UI_STEP_SERVER));
         g_cfg.server_set = 0;
         g_open_entry[0] = 0;
         g_npopups = 0;
@@ -2074,26 +2052,15 @@ static void test_held_sign_in(void) {
         for (int i = 0; i < 200 && !online_sign_in_held(); i++) usleep(10000);
         usleep(100000);
         CHECK(online_sign_in_held() && !plat_load(&g_held_done));
-        if (way < 2) {                                   // the welcome comes first, and only it
-            CHECK(g_npopups == 1 && !strcmp(g_popup_page, "welcome") && g_open_entry[0] == 0 && setting_is("discord_shown", "1"));
-            held_frames(20, "welcome", NULL);
-            if (way == 0) {                              // Not now: the setup
-                g_press = "welcome.later";
-                page_build("welcome", 0);
-            } else {                                     // dismissed with Back: the setup all the same
-                for (int i = 0; i < 40 && !g_open_entry[0]; i++) held_frames(10, NULL, NULL);
-            }
-        } else {
-            CHECK(g_npopups == 0);                       // shown before: the setup at once
-        }
-        CHECK(!strcmp(g_open_entry, "options/setup"));
-        held_frames(150, NULL, "setup");                 // on screen: the sign-in waits as long as it takes
-        CHECK(!plat_load(&g_held_done) && online_sign_in_held());
-        if (way == 0) g_cfg.server_set = 1;              // set up (here: the dev loop's lobby)
-        for (int i = 0; i < 60 && !plat_load(&g_held_done); i++) held_frames(10, NULL, NULL);   // the window is gone
+        // Account at once, no welcome before it
+        CHECK(g_npopups == 0 && !strcmp(g_open_entry, "options/account") && !setting_is("discord_shown", "1"));
+        held_frames(150, NULL, "account");               // on screen: the sign-in waits as long as it takes
+        CHECK(!plat_load(&g_held_done) && online_sign_in_held() && g_npopups == 0);
+        if (way == 0) g_cfg.server_set = 1;              // ready (here: the dev loop's lobby): the game goes on by itself
+        for (int i = 0; i < 60 && !plat_load(&g_held_done); i++) held_frames(10, NULL, way == 0 ? "account" : NULL);   // way 1: the window is gone
         plat_thread_join(t);
         CHECK(plat_load(&g_held_done) && g_held_answer == (way == 0 ? 0u : 0x27cu) && !online_sign_in_held());
-        CHECK(strstr(g_notice, "choose a server") == NULL);
+        CHECK(strstr(g_notice, "sign in first") == NULL);
         g_cfg.server_set = 0;
         g_api_fake.on_guest_frame = NULL;
         welcome_end();
@@ -2136,7 +2103,7 @@ static void test_welcome(void) {
     // a runtime with popups, columns and textures: the popup's page beside the others; nothing at the start
     welcome_init();
     g_ui_fake.texture_create = fu_texture_create;
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 8 && g_nnav == 9);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 5 && g_nnav == 6);
     {
         int popup = 0, link = 0;
         for (int i = 0; i < g_npages; i++) {
@@ -2160,17 +2127,17 @@ static void test_welcome(void) {
     g_npopups = 0;
     g_popup_page[0] = 0;
     ui_discord_link_reset();
-    CHECK(step_until(UI_STEP_PROVIDER));
+    CHECK(step_until(UI_STEP_SERVER));
     CHECK(g_npopups == 0 && g_nasked == 0 && !setting_is("discord_shown", "1") && strstr(g_notice, "Discord") == NULL);
-    ui_build("setup", 1);       // never over the setup
+    ui_build("account", 1);     // never over the setup (Account of a player not set up)
     ui_build("updates", 1);     // another entry of the tab is not its start entry
     ui_build("community", 1);
     CHECK(g_npopups == 0 && !setting_is("discord_shown", "1"));
-    // the first build of Connection shows it, once
-    ui_build("connection", 1);
+    // the first visit once set up shows it, once (Account calls it then: test_ui_online)
+    ui_discord_first_visit();
     CHECK(g_npopups == 1 && !strcmp(g_popup_page, "welcome") && g_nasked == 0 && setting_is("discord_shown", "1"));
-    ui_build("connection", 0);
-    ui_build("connection", 1);
+    ui_discord_first_visit();
+    ui_discord_first_visit();
     CHECK(g_npopups == 1 && g_nasked == 0);
     // two columns: the card on the art at the left, the message and Not now at the right
     page_build("welcome", 1);
@@ -2215,7 +2182,7 @@ static void test_welcome(void) {
     mode_env("trace");
     g_ui_fake.popup = fu_popup; g_popup_ok = 1; g_columns = 1;
     CHECK(setting_is("discord_shown", "1") && sar_plugin_init(&g_api_fake, 1, NULL) == 0);
-    ui_build("connection", 1);
+    ui_discord_first_visit();
     CHECK(g_npopups == 0 && g_nasked == 0);
     welcome_end();
 
@@ -2225,8 +2192,8 @@ static void test_welcome(void) {
     welcome_init();
     g_ui_fake.texture_create = fu_texture_create;
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0);
-    CHECK(step_until(UI_STEP_PROVIDER));
-    ui_build("connection", 1);
+    CHECK(step_until(UI_STEP_SERVER));
+    ui_discord_first_visit();
     CHECK(g_npopups == 1);
     for (int i = 0; i < 3; i++) {
         page_build("welcome", i == 0);
@@ -2239,7 +2206,7 @@ static void test_welcome(void) {
     // a runtime that makes no textures: nothing is drawn under the column, which keeps the player's theme
     welcome_init();
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0);
-    ui_build("connection", 1);
+    ui_discord_first_visit();
     page_build("welcome", 1);
     CHECK(g_npopups == 1 && g_built.columns == 2 && !g_column[0].background && !g_column[0].flags && g_built.buttons == 2);
     welcome_end();
@@ -2247,7 +2214,7 @@ static void test_welcome(void) {
     welcome_init();
     g_columns = 0;
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0);
-    ui_build("connection", 1);
+    ui_discord_first_visit();
     CHECK(g_npopups == 1);
     page_build("welcome", 1);
     CHECK(g_built.columns == 0 && g_built.buttons == 2 && strstr(g_text, "Not now\ndiscord.gg/CE4yubxBR4\n") != NULL);
@@ -2261,9 +2228,9 @@ static void test_welcome(void) {
     welcome_init();
     g_popup_ok = 0;
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nasked == 0);
-    ui_build("connection", 1);
+    ui_discord_first_visit();
     CHECK(g_npopups == 0 && g_nasked == 1 && !strcmp(g_ask_id, "discord") && setting_is("discord_shown", "1"));
-    ui_build("connection", 1);
+    ui_discord_first_visit();
     CHECK(g_nasked == 1);
     if (g_ask_cb) {
         g_ask_cb(NULL, "discord", 0);
@@ -2273,30 +2240,20 @@ static void test_welcome(void) {
     // a runtime with neither a popup nor a question: nothing is shown, and nothing is recorded as shown
     welcome_init();
     g_ui_fake.popup = NULL; g_ui_fake.ask = NULL;
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 6);
-    ui_build("connection", 1);
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_npages == 3);
+    ui_discord_first_visit();
     CHECK(g_npopups == 0 && g_nasked == 0 && !setting_is("discord_shown", "1"));
     welcome_end();
 }
 
 #include "test_invite.h"
-// ---- ui_online.c and ui_friends.c: the setup, Connection, Servers, Profile and the friends drawer, against a fake seat
+// ---- ui_account.c and ui_friends.c: Account (NPLN's shared page) and the friends drawer, against a fake seat
 // server (the mod core's tests/fake_seat.py) ------------------------------------------------------------------------
 static OnlineSnapshot snap(void) {
     OnlineSnapshot s;
     online_core_snapshot(&s);
     return s;
 }
-// A press on an entry that asks the server: built again once the account's action ended.
-static void entry_act(const char *entry, const char *id) {
-    uint32_t seq = snap().acct.seq;
-    g_press = id;
-    ui_build(entry, 0);
-    for (int i = 0; i < 600 && (snap().acct.seq == seq || snap().acct.busy); i++) usleep(50000);
-    ui_build(entry, 0);
-}
-static void profile_act(const char *id) { entry_act("profile", id); }
-static int has_digits(const char *text, const char *six) { return six[0] && strstr(text, six) != NULL; }
 // The fake seat server's own route: two names made friends, a request from a to b, or nothing between them.
 static void fake_friends(const char *seat_url, const char *a, const char *b, const char *kind) {
     char url[128], json[160], body[256];
@@ -2334,185 +2291,85 @@ static void fake_accept(const char *seat_url, const char *name, const char *pin)
     seatapi_presence_end(seat_url, p.token);
 }
 
+static void fake_post(const char *seat_url, const char *path, const char *json);   // the fake's own routes (below)
+static void account_end(void) {
+    if (g_ui_close) g_ui_close(NULL);
+    if (g_exit_cb) g_exit_cb(g_exit_user);
+    sfmp_log_open();
+}
 static void test_ui_online(const char *seat_url) {
-    char pin[16] = "", line[300];
+    // no server listed (the fake directory lists none): the page says so; Friends has nothing without a gamertag
     ui_reset();
     g_nsettings = 0;
     set("update", "off");
     set("discord_shown", "1");
     mode_env("trace");
     g_holds = 1; g_ui_fake.open_entry = fu_open_entry;   // a runtime whose toasts are answered during play
-    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nnav == 9);
-    CHECK(step_until(UI_STEP_PROVIDER));
-    g_press = "setup.provider.0";
-    ui_build("setup", 1);
-    CHECK(ui_until("setup", "Step 2 of 4"));
-
-    // Advanced, a page over the tab: the directory's address is checked
-    g_press = "srv.advanced";
-    ui_build("setup", 0);
-    CHECK(!strcmp(g_open_page, "sfmp.advanced"));
-    page_build("sfmp.advanced", 1);
-    CHECK(page_until("sfmp.advanced", "Server directory") && g_built.text_rows == 1 && g_built.toggles == 1);
-    g_type_id = "srv.directory"; g_type_text = "http://example.com/";   // plain http on the internet: never asked
-    page_build("sfmp.advanced", 0);
-    CHECK(strstr(g_text, "That address cannot be used") != NULL);
-    g_type_id = "srv.directory"; g_type_text = "";
-    page_build("sfmp.advanced", 0);
-    // Profile, should it be reached: a gamertag needs a server, and the way to one
-    CHECK(ui_until("profile", "A gamertag belongs to a server") && g_built.text_rows == 0);
-    g_press = "profile.to_servers";
-    ui_build("profile", 0);
-    CHECK(!strcmp(g_open_entry, "options/setup") && snap().acct.seq == 0);   // the setup, by open_entry
-    // the friends drawer: nothing without a gamertag
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nnav == 6);
+    CHECK(step_until(UI_STEP_SERVER));
+    ui_build("account", 1);
+    CHECK(ui_until("account", "No server answers right now."));
     page_build("sfmp.friends", 1);
-    CHECK(strstr(g_text, "finish Get connected first") != NULL && g_built.text_rows == 0);
+    CHECK(strstr(g_text, "sign in on ONLINE > Account first") != NULL && g_built.text_rows == 0);
+    account_end();
+    if (!seat_url) return;
 
-    // a server by its address, on a page of its own: asked who it is before it can be used
-    g_press = "srv.type";
-    ui_build("setup", 0);
-    CHECK(!strcmp(g_open_page, "sfmp.address"));
-    page_build("sfmp.address", 1);
-    CHECK(strstr(g_text, "Check") != NULL && strstr(g_text, "Use this server") == NULL);
-    g_type_id = "srv.address"; g_type_text = "http://127.0.0.1:9";   // nothing listens there
-    page_build("sfmp.address", 0);
-    CHECK(page_until("sfmp.address", "Nothing answered at that address."));
-    CHECK(strstr(g_text, "Use this server") == NULL);
-    if (!seat_url) {
-        if (g_ui_close) g_ui_close(NULL);
-        if (g_exit_cb) g_exit_cb(g_exit_user);
-        sfmp_log_open();
-        return;
-    }
-    g_type_id = "srv.address"; g_type_text = seat_url;
-    page_build("sfmp.address", 0);
-    CHECK(page_until("sfmp.address", "Use this server") && strstr(g_text, "This is a SpaceAnimalsMP server.") != NULL);
-    CHECK(strstr(g_text, "Ping") != NULL && strstr(g_text, " ms") != NULL && strstr(g_text, "0/24 playing") != NULL &&
-          strstr(g_text, "Server version") != NULL);
-    g_opens = 0;
-    g_press = "srv.use_typed";                           // used: the page closes, and choosing a server is choosing to play online
-    page_build("sfmp.address", 0);
-    CHECK(g_opens == 1 && g_open_page[0] == 0);
-    CHECK(ui_until("setup", "Step 3 of 4"));
-    CHECK(setting_is("seat", seat_url) && setting_is("server", seat_url));
-    CHECK(g_built.toggles == 0 && !setting_is("mode", "online"));   // no switch: online is a server being chosen
-    g_press = "setup.back";                              // the step before: the server in use, and the way on
-    ui_build("setup", 0);
-    ui_build("setup", 0);
-    CHECK(strstr(g_text, "Step 2 of 4") != NULL && strstr(g_text, "Playing on: ") != NULL && strstr(g_text, seat_url + 7) != NULL);
-    g_press = "setup.continue";
-    ui_build("setup", 0);
-    ui_build("setup", 0);
-    CHECK(strstr(g_text, "Step 3 of 4") != NULL);
-
-    // step 3: a gamertag that is someone's asks for its PIN; a wrong one saves nothing
-    CHECK(strstr(g_text, "Register a gamertag to play.") != NULL);
-    snprintf(line, sizeof line, "It will be registered on %s.", seat_url + 7);
-    CHECK(strstr(g_text, line) != NULL && g_built.text_rows == 1);
-    g_type_id = "profile.name"; g_type_text = "x";       // no gamertag: said at once, nothing asked
-    ui_build("setup", 0);
+    // a server in use (what the page takes by itself when the directory lists an official one): Join with Discord,
+    // the browser, a new gamertag chosen, Our rules; switched on, the account is made and its consent sent, no PIN
+    // to type or keep
+    // (the fake plays the server's Identity Provider too, under another spelling of its address, as the official
+    // server names Infinity's: Discord sign-in is the Identity Provider's)
+    char localhost[100], cfg[200];
+    snprintf(localhost, sizeof localhost, "http://localhost:%s", strrchr(seat_url, ':') + 1);
+    snprintf(cfg, sizeof cfg, "{\"discord\": true, \"identity\": \"%s\"}", localhost);
+    fake_post(seat_url, "/test/v1/config", cfg);
+    ui_reset();
+    g_nsettings = 0;
+    set("update", "off");
+    mode_env("trace");
+    set("seat", seat_url);
+    g_holds = 1; g_ui_fake.open_entry = fu_open_entry;
+    CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nnav == 6);
+    CHECK(step_until(UI_STEP_ACCOUNT));
+    ui_build("account", 1);
+    CHECK(ui_until("account", "Join with Discord"));
+    g_opened_url[0] = 0;
+    g_press = "inf.discord_sign_in";
+    ui_build("account", 0);
+    CHECK(ui_until("account", "Finish signing in in your browser.") && strstr(g_opened_url, "/link") != NULL);
+    fake_post(seat_url, "/test/v1/discord", "{\"username\": \"foxie\"}");   // a new player at Discord
+    CHECK(ui_until("account", "Choose a gamertag"));
+    g_type_id = "inf.name"; g_type_text = "FoxMcCloud";
+    ui_build("account", 0);
+    g_press = "inf.continue";
+    ui_build("account", 0);
+    CHECK(ui_until("account", "Accept the privacy policy to play online.") && strstr(g_text, "Read the privacy policy") != NULL);
+    CHECK(g_built.toggles == 1 && !setting_is("consent18", "1") && !setting_is("pin_name", "FoxMcCloud"));
+    CHECK(g_nasked == 0);                                // no welcome over the setup
+    g_press = "inf.consent";
+    ui_build("account", 0);
+    CHECK(ui_until("account", "You're ready to play!"));
+    CHECK(setting_is("pin_name", "FoxMcCloud") && setting_is("consent18", "1") && step_until(UI_STEP_DONE) && snap().consent);
     {
-        uint32_t seq = snap().acct.seq;
-        g_press = "profile.register";
-        ui_build("setup", 0);
-        ui_build("setup", 0);
-        CHECK(strstr(g_text, "3-16 letters") != NULL && snap().acct.seq == seq && !snap().acct.busy);
+        char pin[80] = "";
+        fk_setting_get("pin", pin, sizeof pin);
+        CHECK(pin[0] && strstr(g_text, pin) == NULL);   // made for the player, never shown
     }
-    g_type_id = "profile.name"; g_type_text = "Rafa";
-    ui_build("setup", 0);
-    entry_act("setup", "profile.register");
-    CHECK(strstr(g_text, "That gamertag is registered. If it's yours, enter its PIN.") != NULL && g_built.text_rows == 2);
-    CHECK(!setting_is("pin_name", "Rafa"));
-    g_type_id = "profile.pin_entry"; g_type_text = "000000";
-    ui_build("setup", 0);
-    entry_act("setup", "profile.use");
-    CHECK(strstr(g_text, "Wrong PIN for this gamertag.") != NULL && !setting_is("pin_name", "Rafa"));
-
-    // a new gamertag: registered at once, and its PIN on the step until the player has it; never in the log
-    g_type_id = "profile.name"; g_type_text = "FoxMcCloud";
-    ui_build("setup", 0);
-    CHECK(g_built.text_rows == 1);                       // another name: the PIN's row is gone
-    g_notice[0] = 0;
-    entry_act("setup", "profile.register");
-    fk_setting_get("pin", pin, sizeof pin);
-    CHECK(strlen(pin) == 6 && setting_is("pin_name", "FoxMcCloud"));
-    CHECK(strstr(g_text, "Step 3 of 4") != NULL && ui_online_step() == UI_STEP_ACCOUNT);
-    CHECK(strstr(g_text, "FoxMcCloud is registered on") != NULL && strstr(g_text, "a new gamertag was created") != NULL);
-    snprintf(line, sizeof line, "Your PIN: %s", pin);
-    CHECK(strstr(g_text, line) != NULL && strstr(g_text, "Next") != NULL);
-    CHECK(!has_digits(g_notice, pin));
-    ui_build("setup", 1);                                // leaving the page and coming back: still there
-    CHECK(strstr(g_text, line) != NULL);
-    g_press = "profile.pin_ok";
-    ui_build("setup", 0);
-    CHECK(ui_until("setup", "Step 4 of 4") && !has_digits(g_text, pin));
-
-    // step 4: the server's privacy policy, read on the page and accepted; the player is connected
-    CHECK(ui_until("setup", "The fake server keeps a name") && g_built.docs == 1);
-    CHECK(strstr(g_text, "Accept") != NULL && !setting_is("consent18", "1"));
-    CHECK(nav_shown("connection") == 0 && (g_shortcut.flags & SAR_UI_HIDDEN));
-    int (*no_popup)(void *, const char *) = g_ui_fake.popup;
+    CHECK(!(g_shortcut.flags & SAR_UI_HIDDEN) && nav_shown("account") == 1);
+    // set up: Account asks the Discord welcome, once (no popups here: the question)
+    ui_build("account", 0);
+    ui_build("account", 1);
+    CHECK(g_nasked == 1 && !strcmp(g_ask_id, "discord") && setting_is("discord_shown", "1"));
+    // opened again: the account's home, with the gamertag and the seat; its play button closes the window over the game
+    ui_build("account", 1);
+    CHECK(ui_until("account", "FoxMcCloud") && strstr(g_text, "Seat") != NULL && strstr(g_text, "No seat yet") != NULL);
+    CHECK(strstr(g_text, "Take me to the game") != NULL);
     g_ui_fake.popup = fu_popup;
     int closes = g_popup_closes;
-    entry_act("setup", "privacy.accept");
-    CHECK(setting_is("consent18", "1") && step_until(UI_STEP_DONE));
-    ui_build("connection", 1);                           // nothing is left to do: the window closes, once
+    g_press = "inf.play";
+    ui_build("account", 0);
     CHECK(g_popup_closes == closes + 1);
-    ui_build("setup", 0);
-    ui_build("connection", 0);
-    CHECK(g_popup_closes == closes + 1);
-    g_ui_fake.popup = no_popup;
-    static const char *const kConnected[] = {"connection", "servers", "profile", "updates", "bug", "community", "debug"};
-    for (int i = 0; i < 7; i++) CHECK(nav_shown(kConnected[i]) == 1);
-    CHECK(nav_shown("friends") == 0);                    // the shortcut (Y) is the way to the friends drawer
-    CHECK(nav_shown("setup") == 0 && !strcmp(page_start(), "connection") && !(g_shortcut.flags & SAR_UI_HIDDEN));
-    ui_build("setup", 0);
-    CHECK(strstr(g_text, "You are connected") != NULL);
-
-    // Connection: the server, how it answers, the consent; this run started offline
-    ui_build("connection", 1);
-    CHECK(ui_until("connection", " ms") && strstr(g_text, "fake\n") != NULL && strstr(g_text, seat_url + 7) != NULL);
-    CHECK(strstr(g_text, "Not connected yet: the game goes online at its next start.") != NULL);
-    CHECK(strstr(g_text, "0/24 playing") != NULL && strstr(g_text, "can play here") != NULL && strstr(g_text, "Accepted\n") != NULL);
-    CHECK(g_built.toggles == 0 && strstr(g_text, "Switch Server") != NULL && strstr(g_text, "Disconnect") != NULL);
-    g_press = "conn.privacy_open";
-    ui_build("connection", 0);
-    CHECK(!strcmp(g_open_page, "sfmp.privacy"));
-    page_build("sfmp.privacy", 1);
-    CHECK(page_until("sfmp.privacy", "The fake server keeps a name") && strstr(g_text, "Withdraw My Consent") != NULL);
-    g_press = "conn.switch";
-    ui_build("connection", 0);
-    CHECK(!strcmp(g_open_entry, "options/servers"));   // the Servers entry, by open_entry
-    page_build("sfmp.servers", 1);
-    CHECK(page_until("sfmp.servers", "Playing on: fake"));
-    ui_build("servers", 1);
-    CHECK(strstr(g_text, "Playing on: fake") != NULL && strstr(g_text, "Type an address") != NULL && !has_digits(g_text, pin));
-
-    // Profile: the gamertag's card; the PIN only while the player asks to see it
-    ui_build("profile", 1);
-    CHECK(ui_until("profile", "Registered on") && !has_digits(g_text, pin) && strstr(g_text, "Show My PIN") != NULL);
-    CHECK(strstr(g_text, "Online play starts with the game's next start.") != NULL);
-    g_press = "profile.pin_show";
-    ui_build("profile", 0);
-    CHECK(ui_until("profile", line) && strstr(g_text, "Hide the PIN") != NULL);
-    g_press = "profile.pin_hide";
-    ui_build("profile", 0);
-    CHECK(ui_until("profile", "Show My PIN") && !has_digits(g_text, pin));
-    g_press = "profile.pin_show";
-    ui_build("profile", 0);
-    CHECK(ui_until("profile", line));
-    ui_build("profile", 1);                              // left and shown again: not there unasked
-    CHECK(ui_until("profile", "Show My PIN") && !has_digits(g_text, pin));
-    {
-        static char log[1 << 20];
-        char path[600];
-        snprintf(path, sizeof path, "%s/starfoxmp.log", g_mod_dir);
-        FILE *f = fopen(path, "rb");   // (the mod has it open, and writes each line through)
-        long n = f ? (long)fread(log, 1, sizeof log - 1, f) : 0;
-        if (f) fclose(f);
-        log[n > 0 ? n : 0] = 0;
-        CHECK(n > 0 && strstr(log, "account: registered FoxMcCloud") != NULL && !has_digits(log, pin));
-    }
+    g_ui_fake.popup = NULL;
 
     // Friends: the entry (a runtime without shortcuts shows it) says who is around and opens the drawer; adding by gamertag, said in the drawer and by a toast
     CHECK(ui_until("friends", "Friends online: 0 of 0"));
@@ -2579,99 +2436,8 @@ static void test_ui_online(const char *seat_url) {
     CHECK(page_until("sfmp.friends", "Rafa is no longer your friend."));
     CHECK(ui_until("friends", "Friends online: 0 of 1"));
 
-    // the check, another gamertag kept, the consent withdrawn and given again, signing out with its question
-    ui_build("profile", 1);
-    profile_act("profile.check");
-    CHECK(strstr(g_text, "Signed in as FoxMcCloud.") != NULL);
-    g_press = "profile.change";
-    ui_build("profile", 0);
-    ui_build("profile", 0);
-    CHECK(strstr(g_text, "Nothing changes until you press Register or Sign In.") != NULL && strstr(g_text, "Register") != NULL);
-    g_press = "profile.have_pin";
-    ui_build("profile", 0);
-    ui_build("profile", 0);
-    CHECK(g_built.text_rows == 2 && strstr(g_text, "Sign In") != NULL);
-    g_press = "profile.keep";
-    ui_build("profile", 0);
-    ui_build("profile", 0);
-    CHECK(strstr(g_text, "Registered on") != NULL && setting_is("pin_name", "FoxMcCloud"));
-    page_build("sfmp.privacy", 1);
-    g_press = "privacy.withdraw";
-    page_build("sfmp.privacy", 0);
-    {
-        uint32_t seq = snap().acct.seq;
-        g_answer = 1;
-        page_build("sfmp.privacy", 0);
-        CHECK(!strcmp(g_asked, "privacy.withdraw_yes"));
-        for (int i = 0; i < 600 && (snap().acct.seq == seq || snap().acct.busy); i++) usleep(50000);
-    }
-    CHECK(!setting_is("consent18", "1") && step_until(UI_STEP_PRIVACY) && nav_shown("friends") == 0);
-    CHECK(ui_until("setup", "Step 4 of 4"));
-    entry_act("setup", "privacy.accept");
-    CHECK(setting_is("consent18", "1") && step_until(UI_STEP_DONE));
-    ui_build("profile", 1);
-    g_press = "profile.sign_out";
-    ui_build("profile", 0);
-    ui_build("profile", 0);                              // the question, dismissed: nothing happens
-    CHECK(!strcmp(g_asked, "profile.sign_out_yes") && strstr(g_text, "Sign out on this device?") != NULL);
-    ui_build("profile", 0);
-    CHECK(g_asked[0] == 0 && setting_is("pin_name", "FoxMcCloud"));
-    g_press = "profile.sign_out";
-    ui_build("profile", 0);
-    {
-        uint32_t seq = snap().acct.seq;
-        g_answer = 1;
-        ui_build("profile", 0);
-        for (int i = 0; i < 600 && (snap().acct.seq == seq || snap().acct.busy); i++) usleep(50000);
-    }
-    ui_build("profile", 0);
-    CHECK(setting_is("pin_name", "") && setting_is("pin", "") && strstr(g_text, "Signed out on this device.") != NULL);
-    CHECK(step_until(UI_STEP_ACCOUNT));                  // no gamertag: the setup is back, at its step
-
-    // the gamertag again with the PIN the player wrote down; then deleted from the server
-    ui_build("setup", 1);
-    CHECK(strstr(g_text, "Step 3 of 4") != NULL);
-    g_type_id = "profile.name"; g_type_text = "FoxMcCloud";
-    ui_build("setup", 0);
-    g_press = "profile.have_pin";
-    ui_build("setup", 0);
-    g_type_id = "profile.pin_entry"; g_type_text = pin;
-    ui_build("setup", 0);
-    entry_act("setup", "profile.use");
-    CHECK(setting_is("pin_name", "FoxMcCloud") && setting_is("pin", pin) && !has_digits(g_text, pin));   // a typed PIN is never shown
-    for (int i = 0; i < 400 && ui_online_step() < UI_STEP_PRIVACY; i++) usleep(50000);
-    if (ui_online_step() == UI_STEP_PRIVACY) {           // signing out forgot the consent on this device
-        CHECK(ui_until("setup", "Step 4 of 4"));
-        entry_act("setup", "privacy.accept");
-    }
-    CHECK(step_until(UI_STEP_DONE));
-    ui_build("profile", 1);
-    CHECK(ui_until("profile", "Danger zone"));
-    g_press = "profile.delete";
-    ui_build("profile", 0);
-    {
-        uint32_t seq = snap().acct.seq;
-        g_answer = 1;
-        ui_build("profile", 0);
-        CHECK(!strcmp(g_asked, "profile.delete_yes"));
-        for (int i = 0; i < 600 && (snap().acct.seq == seq || snap().acct.busy); i++) usleep(50000);
-    }
-    ui_build("profile", 0);
-    CHECK(setting_is("pin_name", "") && strstr(g_text, "Profile deleted.") != NULL);
-
-    // Disconnect, after its question: no server, and the setup asks for one again
-    ui_build("connection", 1);
-    g_press = "conn.disconnect";
-    ui_build("connection", 0);
-    g_answer = 1;
-    ui_build("connection", 0);
-    CHECK(!strcmp(g_asked, "conn.disconnect_yes"));
-    CHECK(ui_until("connection", "No server chosen"));
-    CHECK(setting_is("seat", "") && setting_is("server", "") && step_until(UI_STEP_SERVER));
-    CHECK(ui_until("profile", "A gamertag belongs to a server"));
-    if (g_ui_close) g_ui_close(NULL);
-    if (g_exit_cb) g_exit_cb(g_exit_user);
-    sfmp_log_open();
+    account_end();
+    fake_post(seat_url, "/test/v1/config", "{\"discord\": false, \"identity\": \"\"}");
 
     // a runtime without home items, a connected player: Friends is an entry of the sidebar
     ui_reset();
@@ -2687,42 +2453,27 @@ static void test_ui_online(const char *seat_url) {
     fake_accept(seat_url, "Rafa", "222222");
     g_ui_fake.home_item = NULL;
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_nhome == 0);
-    CHECK(step_until(UI_STEP_DONE) && nav_shown("friends") == 1 && nav_shown("connection") == 1);
-    if (g_ui_close) g_ui_close(NULL);
-    if (g_exit_cb) g_exit_cb(g_exit_user);
-    sfmp_log_open();
+    CHECK(step_until(UI_STEP_DONE) && nav_shown("friends") == 1 && nav_shown("account") == 1);
+    account_end();
 
-    // online play on, a server and a profile in the settings: the seat plays with it, and a change before the game
-    // signs in is this run's (seat.c seat_apply)
+    // online play on, a server and a gamertag in the settings whose policy is not accepted yet: the seat plays with
+    // it, the game gets the server's own certificate, and Account asks for the rules
     ui_reset();
     g_nsettings = 0;
     set("update", "off");
     set("discord_shown", "1");
     mode_env("online");
     set("seat", seat_url);
-    set("pin_name", "Rafa");
-    set("pin", "222222");
+    set("pin_name", "Luz");
+    set("pin", "333333");
     char no_ca[600];   // a fresh install: no certificate file, the server's own is the one the game gets
     snprintf(no_ca, sizeof no_ca, "%s/lobby-ca.pem", g_mod_dir);
     remove(no_ca);
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_cfg.mode == SFMP_ONLINE);
     if (g_cfg.mode == SFMP_ONLINE) {
-        CHECK(step_until(UI_STEP_PRIVACY));              // the policy is not accepted yet: the setup's last step
-        CHECK(ui_until("profile", "This game is signed in with it."));
-        CHECK(ui_until("connection", "Connected as Rafa") && strstr(g_text, "Not accepted") != NULL && strstr(g_text, "Lobby") != NULL);
-        g_press = "profile.change";
-        ui_build("profile", 0);
-        g_type_id = "profile.name"; g_type_text = "Luz";
-        ui_build("profile", 0);
-        g_press = "profile.have_pin";
-        ui_build("profile", 0);
-        g_type_id = "profile.pin_entry"; g_type_text = "333333";
-        ui_build("profile", 0);
-        profile_act("profile.use");
-        CHECK(setting_is("pin_name", "Luz") && strstr(g_text, "Signed in as Luz.") != NULL);
-        CHECK(ui_until("connection", "Connected as Luz"));
-        CHECK(ui_until("profile", "This game is signed in with it."));
-        // the game signs in: from here the run keeps its account, and the page says so
+        CHECK(step_until(UI_STEP_PRIVACY));
+        ui_build("account", 1);
+        CHECK(ui_until("account", "Accept the privacy policy to play online.") && strstr(g_text, "Sign out") != NULL);
         CHECK(seat_ticket_wait(5000) == 1 && g_cfg.ticket[0] != 0);
         SarGuestFn certs = find("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj");
         uint8_t der[128];
@@ -2731,23 +2482,8 @@ static void test_ui_online(const char *seat_url) {
         cc.x[0] = (uint64_t)(uintptr_t)&at, cc.x[1] = (uint64_t)(uintptr_t)der, cc.x[2] = sizeof der;
         if (certs) certs(&cc);
         CHECK(certs && cc.x[0] == 0 && *(uint32_t *)(der + 8) == sizeof kServerDer && !memcmp(der + 24, kServerDer, sizeof kServerDer));
-        g_press = "profile.change";
-        ui_build("profile", 0);
-        g_type_id = "profile.name"; g_type_text = "Rafa";
-        ui_build("profile", 0);
-        g_press = "profile.have_pin";
-        ui_build("profile", 0);
-        g_type_id = "profile.pin_entry"; g_type_text = "222222";
-        ui_build("profile", 0);
-        profile_act("profile.use");
-        CHECK(setting_is("pin_name", "Rafa"));
-        CHECK(ui_until("profile", "The game signed in already: this takes effect the next time it starts."));
-        ui_build("connection", 0);
-        CHECK(strstr(g_text, "Connected as Luz") != NULL);
     }
-    if (g_ui_close) g_ui_close(NULL);
-    if (g_exit_cb) g_exit_cb(g_exit_user);
-    sfmp_log_open();
+    account_end();
 
     // the policy changed since the player accepted it: the next start asks again
     ui_reset();
@@ -2788,8 +2524,8 @@ static void test_ui_online(const char *seat_url) {
     if (g_exit_cb) g_exit_cb(g_exit_user);
     sfmp_log_open();
 
-    // a server that refuses the seat until its policy is accepted: the page accepts it, also after the game asked for
-    // its ticket, and this run is seated
+    // a server that refuses the seat until its policy is accepted: Account's switch accepts it, also after the game
+    // asked for its ticket, and this run is seated
     ui_reset();
     g_nsettings = 0;
     set("update", "off");
@@ -2804,15 +2540,17 @@ static void test_ui_online(const char *seat_url) {
     CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0 && g_cfg.mode == SFMP_ONLINE);
     CHECK(seat_ticket_wait(1500) == 0 && step_until(UI_STEP_PRIVACY) && !setting_is("consent18", "1"));
     CHECK(seat_status(NULL, 0, NULL, 0) == SEAT_REFUSED);
-    CHECK(ui_until("connection", "This server asks you to accept its privacy policy first."));
-    ui_build("setup", 1);
-    CHECK(ui_until("setup", "Another new policy."));
-    entry_act("setup", "privacy.accept");
+    ui_build("account", 1);
+    CHECK(ui_until("account", "Accept the privacy policy to play online."));
+    g_press = "inf.consent";
+    ui_build("account", 0);
+    for (int i = 0; i < 200 && !setting_is("consent18", "1"); i++) {
+        usleep(50000);
+        ui_build("account", 0);
+    }
     CHECK(setting_is("consent18", "1") && seat_ticket_wait(5000) == 1);
     CHECK(seat_status(NULL, 0, NULL, 0) == SEAT_SEATED && step_until(UI_STEP_DONE));
-    if (g_ui_close) g_ui_close(NULL);
-    if (g_exit_cb) g_exit_cb(g_exit_user);
-    sfmp_log_open();
+    account_end();
     fake_policy(seat_url, "The last policy.", 0);
 }
 
@@ -2939,9 +2677,11 @@ static void test_launcher_account(const char *seat_url) {
     char who[64] = "";
     CHECK(seat_gamertag(who, sizeof who) == 1 && !strcmp(who, "Rafa"));
     CHECK(setting_is("pin_name", "Rafa") && setting_is("pin", st.secret) && setting_is("consent18", "1"));
-    CHECK(ui_until("connection", "Connected as Rafa"));
-    ui_build("profile", 0);
-    CHECK(strstr(g_text, "Show My PIN") == NULL && strstr(g_text, st.secret) == NULL);   // a key is no PIN: never shown
+    // Account: ready, and the key is no PIN: never shown; past the last step, the account's home with the gamertag
+    CHECK(ui_until("account", "You're ready to play!") && strstr(g_text, st.secret) == NULL);
+    g_press = "inf.done";
+    ui_build("account", 0);
+    CHECK(ui_until("account", "Rafa") && strstr(g_text, st.secret) == NULL);
     if (g_ui_close) g_ui_close(NULL);
     if (g_exit_cb) g_exit_cb(g_exit_user);
     sfmp_log_open();

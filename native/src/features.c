@@ -235,7 +235,7 @@ void features_start(void) {
         update_check_once();
     }
 
-    // The Discord welcome is asked once the player is set up, on Connection (ui_discord_first_visit), never at
+    // The Discord welcome is asked once the player is set up, on Account (ui_discord_first_visit), never at
     // the start: here only the log names the invitation.
     if (DISCORD_INVITE[0]) sfmp_log("community: SpaceAnimalsMP's Discord is %s", DISCORD_INVITE);
 }

@@ -1,5 +1,5 @@
-// The ONLINE tab's parts: ui.c registers the tab, its page and the sidebar; ui_online.c has the setup, Connection,
-// Servers and Profile; ui_friends.c the friends drawer.
+// The ONLINE tab's parts: ui.c registers the tab, its page and the sidebar; ui_account.c has Account (NPLN's shared
+// Account page), ui_online.c where the setup stands; ui_friends.c the friends drawer.
 #ifndef SFMP_UI_ONLINE_H
 #define SFMP_UI_ONLINE_H
 
@@ -34,15 +34,12 @@ void ui_welcome_cover(float w, float h, float pw, float ph, float uv[4]);
 // ---- ui_online.c
 // Where the setup stands: the first step that is not settled, DONE once the player is connected (a server, a gamertag
 // on it, its privacy policy accepted), UNKNOWN until the settings were read.
-enum { UI_STEP_UNKNOWN = -1, UI_STEP_PROVIDER, UI_STEP_SERVER, UI_STEP_ACCOUNT, UI_STEP_PRIVACY, UI_STEP_DONE };
+enum { UI_STEP_UNKNOWN = -1, UI_STEP_SERVER, UI_STEP_ACCOUNT, UI_STEP_PRIVACY, UI_STEP_DONE };
 int ui_online_step(void);
-void ui_setup_build(const SarUiBuilder *b, void *user);        // Get connected: one step at a time
-void ui_connection_build(const SarUiBuilder *b, void *user);   // Connection: the server in use and this run's sign-in
-void ui_servers_build(const SarUiBuilder *b, void *user);      // Servers: the browser (user: built as a page over the tab)
-void ui_profile_build(const SarUiBuilder *b, void *user);      // Profile: the gamertag and its PIN on the server in use
-int ui_online_register(const SarUiApi *ui);                    // the pages opened over the tab; how many
-// The pages start over (ui_start: another run of the mod in the process, as the tests do).
-void ui_online_reset(void);
+
+// ---- ui_account.c: Account, NPLN's shared Infinity Account page (Join with Discord, the official server, the rules)
+void ui_account_build(const SarUiBuilder *b, void *user);   // the sidebar's Account entry
+int ui_account_register(const SarUiApi *ui);                // the policy's drawer and the Infinity engine; 1 registered
 
 // ---- ui_friends.c
 #define UI_FRIENDS_PAGE "sfmp.friends"

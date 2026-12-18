@@ -3,7 +3,7 @@
 // (online_core_on_discord_required: the account's worker, the friends service, seat.c), a popup says where to go:
 // heading, text, the 24-hour rule, Join the Discord server, Not now. At most once every 5 minutes, since the friends
 // service tries a refused sign-in again every minute. Without popups, a question; without the ui extension, a notice.
-// The error lines of Profile, the setup and Friends say the short text (kDiscordLinkShort).
+// The error lines of Friends say the short text (kDiscordLinkShort).
 //
 // The invitation is SpaceAnimalsMP's own (features_discord): it opens the Infinity server, where #my-account is.
 // "Infinity", "Discord" and "#my-account" are names: never translated.

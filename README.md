@@ -9,9 +9,9 @@ what is this game's own of each, on the shared engine of
 
 > [!WARNING]
 > **Early development.** Two games can meet in an online match on a local development server
-> (`tools/dev/loopback.ps1`), and the mod's ONLINE tab in SpaceAnimalsRecomp's menu walks you through getting
-> connected and has the server browser, your profile, friends, debug mode, bug report, updates and the community
-> invitation. The official server is in the mod's server list; releases are on the
+> (`tools/dev/loopback.ps1`). The mod's ONLINE tab in SpaceAnimalsRecomp's menu opens on **Account**, the Infinity
+> Account page MKWRecompMP shows too: Join with Discord, a gamertag, the rules, and the nearest official server taken
+> for you; then friends, debug mode, bug report, updates and the community invitation. Releases are on the
 > [Releases](https://github.com/InfinityMP/SpaceAnimalsMP/releases) page.
 
 > [!IMPORTANT]

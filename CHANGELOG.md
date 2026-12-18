@@ -3,6 +3,15 @@
 What changed for players in each SpaceAnimalsMP release, newest first. The Release workflow takes a release's notes from
 its entry here: a `## <version>` heading, then the entry, with no other `## ` heading inside it.
 
+## 0.3.5 - unreleased
+
+- **One Account page.** The ONLINE tab now opens on Account, the same Infinity Account page as MKWRecompMP. It replaces Get connected, Connection, Servers and Profile. Press **Join with Discord**, finish in your browser (or scan the code on your phone), choose a gamertag, then turn on the switch to accept the rules. That's it: no PIN to write down.
+- **The official server is picked for you.** Account connects to the nearest official server by itself. Other servers and an address of your own are under Advanced.
+- **Straight into the game.** Choosing ONLINE BATTLE before you're set up opens Account over the game. Once you're ready, the game goes on online by itself.
+- **Your gamertag stays.** If you already have a gamertag, you stay signed in. Account shows it with its server and seat.
+- **Infinity launcher accounts.** If you signed in with Discord in the Infinity launcher, the mod uses that account with no PIN.
+- **Discord avatars.** Your profile and your friends show their Discord avatars.
+
 ## 0.3.4 - 2026-12-12
 
 These are changes to the server: they reach you when the server you play on is updated. The mod itself is the same as 0.3.3.

@@ -1,5 +1,6 @@
-// The Discord welcome: SpaceAnimalsMP's invitation, shown once: when ONLINE BATTLE is chosen by a player not set up yet,
-// before the setup (online.c), or on the first visit to the ONLINE tab's Connection page, after a setup made there (never at the game's start, never over the setup, never with every overlay). The setting discord_shown records it.
+// The Discord welcome: SpaceAnimalsMP's invitation, shown once, on the first visit to the ONLINE tab's Account entry of a
+// player who is set up (never at the game's start, never over the setup, never while ONLINE BATTLE waits, never with
+// every overlay). The setting discord_shown records it.
 //
 // On a runtime with SarUiApi.popup it is the page "welcome" as a popup, in two columns (SarUiBuilder.column, which
 // makes a popup 1280 units wide): on the left the art with a dark card over it, the logo, "SpaceAnimalsMP" and Join the
@@ -286,7 +287,7 @@ static void seen(void) {
     plat_store(&g_seen, 1);
     if (g_api->setting_set) g_api->setting_set(SEEN, "1");
 }
-// Called by the build of the ONLINE tab's start entry once connected (Connection): the UI thread.
+// Called by the build of the ONLINE tab's Account entry once the player is set up: the UI thread.
 void ui_discord_first_visit(void) {
     const SarUiApi *ui = ui_api();
     if (ui_welcome_show() || !unseen(ui) || !ask(ui)) return;

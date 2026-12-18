@@ -179,7 +179,7 @@ static void friends_build(const SarUiBuilder *b, void *user) {
     case FRIENDS_OFF:
     case FRIENDS_NO_ACCOUNT:
         b->text(b, SAR_UI_TONE_DIM,
-                T(K("sfmp.friends.need_account", "Friends need a gamertag on a server: finish Get connected first.")));
+                T(K("sfmp.friends.need_account", "Friends need a gamertag: sign in on ONLINE > Account first.")));
         return;
     case FRIENDS_NO_CONSENT:
         b->text(b, SAR_UI_TONE_DIM, T(K("sfmp.friends.need_consent", "Friends need the server's privacy policy accepted.")));
@@ -320,7 +320,7 @@ void ui_friends_entry_build(const SarUiBuilder *b, void *user) {
         b->text(b, SAR_UI_TONE_DIM, T(K("sfmp.friends.need_consent", "Friends need the server's privacy policy accepted.")));
     } else if (v.state == FRIENDS_OFF || v.state == FRIENDS_NO_ACCOUNT) {
         b->text(b, SAR_UI_TONE_DIM,
-                T(K("sfmp.friends.need_account", "Friends need a gamertag on a server: finish Get connected first.")));
+                T(K("sfmp.friends.need_account", "Friends need a gamertag: sign in on ONLINE > Account first.")));
     } else if (!v.loaded) {
         b->busy(b, T(K("sfmp.invite.asking", "Asking who is around...")));
     } else {

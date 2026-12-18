@@ -153,8 +153,9 @@ static void dev_token(char *out, size_t cap) { snprintf(out, cap, "%s", g_cfg.sl
 static void ov_ok(SarCpu *c) { ret_x(c, 0); }
 // ONLINE BATTLE was chosen: the first thing the game's sign-in asks, on a task's thread of its own, is whether the
 // player has an online account (EnsureNetworkServiceAccountAvailable). Only a player who is set up and has a seat on a
-// server has one. For any other the sign-in is held here while the mod's window is over the game: the Discord welcome
-// (once), then the setup, or the seat's state; with the setup done and the seat taken it goes on to the lobby. A window
+// server has one. For any other the sign-in is held here while the mod's window is over the game, on ONLINE > Account
+// (Join with Discord, the official server, the rules), or the seat's state; with the player ready and the seat taken
+// it goes on to the lobby by itself and the window closes. A window
 // the player closed is an account screen that was closed: the game stays in its menu, has neither asked for a token nor
 // looked its lobby up, and the account made later plays in this run (seat_apply).
 #define RESULT_ACCOUNT_CANCELLED 0x27cu   // nn::account::ResultCancelledByUser, 2124-0001
@@ -203,7 +204,7 @@ static void ov_account_available(SarCpu *c) {
         sfmp_log("online: the sign-in is held: %s", state == SEAT_NONE ? "no server and gamertag yet" : state == SEAT_REFUSED ?
                  "the server refused the account" : state == SEAT_SEATED ? "the setup is not done" : "no seat on the server yet");
         atomic_store(&g_sign_in_held, 1);
-        shown = (ui_online_step() != UI_STEP_DONE && ui_welcome_show()) || ui_open_online();
+        shown = ui_open_online();   // ONLINE > Account: Join with Discord, the official server, the rules
         uint64_t w = prof_wait_begin();
         ready = shown && hold_sign_in(&state);
         prof_wait_end(w);
@@ -215,7 +216,7 @@ static void ov_account_available(SarCpu *c) {
     if (ready) { ret_x(c, 0); return; }
     atomic_store(&g_sign_in_refused, plat_ms());
     if (!shown)
-        sfmp_notice(10, K("sfmp.notice.not_connected", "SpaceAnimalsMP: to play online, choose a server and a gamertag first (ONLINE in the menu, F1)"),
+        sfmp_notice(10, K("sfmp.notice.not_connected", "SpaceAnimalsMP: to play online, sign in first (ONLINE > Account in the menu, F1)"),
                     NULL);
     ret_x(c, RESULT_ACCOUNT_CANCELLED);
 }

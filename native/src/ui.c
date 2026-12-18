@@ -2,18 +2,15 @@
 // Guide, or Back and Start together) opens the runtime's menu; the pages are the tab ONLINE after the runtime's own,
 // and Mods > SpaceAnimalsMP > Options. The sidebar shows what can be reached now:
 //
-//   until the player is connected (a server, a gamertag on it, its privacy policy accepted)
-//     Get connected  the setup, one step at a time (ui_online.c)
-//   once connected
-//     Connection     the server in use and this run's sign-in (ui_online.c)
-//     Servers        the server browser (ui_online.c)
-//     Profile        the gamertag and its PIN on that server (ui_online.c)
+//   always
+//     Account        NPLN's shared Infinity Account page, as MKWRecompMP's (ui_account.c): Join with Discord, the
+//                    nearest official server taken by itself, the rules; then the account, its server and seat
+//   once connected (a server, a gamertag on it, its privacy policy accepted)
 //     Friends        who is around, and the friends drawer (ui_friends.c): only on a runtime without shortcuts
 //   always
 //     Updates        the version, the channel, a check, the updater
 //     Report a bug   the zip of logs (the mod core's online/bugreport.c) and the issue page it goes with
 //     Community      the Discord invitation
-// and, once, the Discord welcome over the tab (ui_welcome.c).
 //     Debug mode     the setting debug: the whole trace in starfoxmp.log, at once
 //
 // The friends drawer opens with the shortcut (Y) FRIENDS, which the game's menu and the start screen show in their
@@ -113,7 +110,7 @@ void ui_close(void) {
     const SarUiApi *ui = g_ui;
     if (ui && SAR_UI_HAS(ui, SarUiApi, popup) && ui->popup) ui->popup(ui->ctx, NULL);
 }
-int ui_open_online(void) { return ui_open_entry("setup") || ui_open_entry("connection") || ui_open(PAGE); }
+int ui_open_online(void) { return ui_open_entry("account") || ui_open(PAGE); }
 // Whether the runtime reads a toast's hold_button and dismiss_button: sar_ui.h names open_entry as the marker of the
 // runtime that came with them (with the overlay's shortcuts and a progress without text).
 int ui_toast_holds(const SarUiApi *ui, int again) {
@@ -309,17 +306,14 @@ static void community_build(const SarUiBuilder *b, void *user) {
 }
 
 // ---- registration ---------------------------------------------------------------------------------------------------
-enum { SHOW_ALWAYS, SHOW_SETUP, SHOW_CONNECTED };
+enum { SHOW_ALWAYS, SHOW_CONNECTED };
 static const struct Entry {
     const char *id;
     SfmpText label;   // the runtime reads the key again in the menu language of each frame
     SarUiBuildFn build;
     int show;
 } kEntries[] = {
-    {"setup", {K("sfmp.nav.setup", "Get connected")}, ui_setup_build, SHOW_SETUP},              // ui_online.c
-    {"connection", {K("sfmp.nav.connection", "Connection")}, ui_connection_build, SHOW_CONNECTED},
-    {"servers", {K("sfmp.nav.servers", "Servers")}, ui_servers_build, SHOW_CONNECTED},
-    {"profile", {K("sfmp.nav.profile", "Profile")}, ui_profile_build, SHOW_CONNECTED},
+    {"account", {K("sfmp.nav.account", "Account")}, ui_account_build, SHOW_ALWAYS},              // ui_account.c
     {"friends", {K("sfmp.friends.title", "Friends")}, ui_friends_entry_build, SHOW_CONNECTED},   // ui_friends.c
     {"updates", {K("sfmp.nav.updates", "Updates")}, updates_build, SHOW_ALWAYS},
     {"bug", {K("sfmp.nav.bug", "Report a bug")}, bug_build, SHOW_ALWAYS},
@@ -331,8 +325,9 @@ static PlatLock g_nav_lock = PLAT_LOCK_INIT;   // builds, the online core's work
 static int g_nav_done = -1, g_nav_requests = -1;   // what the sidebar shows now (-1: nothing registered yet)
 
 static int page_put(const SarUiApi *ui, int done) {
+    (void)done;   // every opening lands on Account, as MKWRecompMP's Options do
     SarUiPage page = {.size = sizeof page, .layout = SAR_UI_LAYOUT_SIDEBAR_CONTENT, .id = PAGE, .title = "SpaceAnimalsMP",
-                      .start_entry = done ? "connection" : "setup"};
+                      .start_entry = "account"};
     return ui->page(ui->ctx, &page) != 0;
 }
 
@@ -350,7 +345,7 @@ static int nav_put(const SarUiApi *ui, int done, int requests) {
     }
     for (size_t i = 0; i < sizeof kEntries / sizeof kEntries[0]; i++) {
         const struct Entry *x = &kEntries[i];
-        int shown = x->show == SHOW_ALWAYS || (x->show == SHOW_CONNECTED) == done;
+        int shown = x->show == SHOW_ALWAYS || done;
         if (y && !strcmp(x->id, "friends")) shown = 0;   // the entry is the way in only where the runtime has no shortcuts
         int pictured = logo && !strcmp(x->id, "community");
         SarUiNavItem e = {.size = sizeof e, .flags = shown ? 0 : SAR_UI_HIDDEN, .page = PAGE, .id = x->id, .label = x->label.en,
@@ -426,7 +421,9 @@ int ui_start(void) {
         sfmp_log("ui: the runtime refused SpaceAnimalsMP's page");
         return 0;
     }
-    int pages = ui_online_register(ui) + ui_friends_register(ui) + ui_welcome_register(ui) + ui_discord_link_register(ui);
+    // ui_account_register first: inf_start takes DISCORD_REQUIRED, which features_start then gives to the popup
+    // ui_discord_link.c (the one function the core keeps), as MKWRecompMP's page_community.c does
+    int pages = ui_account_register(ui) + ui_friends_register(ui) + ui_welcome_register(ui) + ui_discord_link_register(ui);
     plat_lock(&g_nav_lock);
     int n = nav_put(ui, done, 0);
     g_nav_done = done, g_nav_requests = 0;
@@ -439,7 +436,6 @@ int ui_start(void) {
                               .subtitle = home_subtitle.en, .page = PAGE, .subtitle_key = home_subtitle.key};
         ui->home_item(ui->ctx, &home);
     }
-    ui_online_reset();
     ui_friends_reset();
     ui_toast_holds(ui, 1);
     ui->on_close(ui->ctx, on_close, NULL);
