@@ -2301,6 +2301,25 @@ static void account_end(void) {
     if (g_exit_cb) g_exit_cb(g_exit_user);
     sfmp_log_open();
 }
+// The official server moved to infinitymp.dev (0.3.5): a `seat` that names one of its old addresses is rewritten to
+// the new one, once, at start; another server is left as it is. The address is the build's (build_plugin.py PRODUCT).
+static void test_retired_server(void) {
+    static const char *const kOld[] = {"http://216.238.102.237:7001", "https://spaceanimalsmp.anarqz.dev/", "https://example.net"};
+    for (int i = 0; i < 3; i++) {
+        ui_reset();
+        g_nsettings = 0;
+        set("update", "off");
+        set("discord_shown", "1");
+        mode_env("trace");
+        set("seat", kOld[i]);
+        CHECK(sar_plugin_init(&g_api_fake, 1, NULL) == 0);
+        const char *want = i < 2 ? "https://spaceanimalsmp.infinitymp.dev" : "https://example.net";
+        for (int t = 0; t < 200 && !setting_is("seat", want); t++) usleep(10000);
+        CHECK(setting_is("seat", want));
+        account_end();
+    }
+}
+
 static void test_ui_online(const char *seat_url) {
     // no server listed (the fake directory lists none): the page says so; Friends has nothing without a gamertag
     ui_reset();
@@ -2753,6 +2772,7 @@ int main(int argc, char **argv) {
     test_welcome();
     test_avatar();
     test_held_sign_in();
+    test_retired_server();
     test_ui_online(seat_url[0] ? seat_url : NULL);
     test_launcher_account(seat_url[0] ? seat_url : NULL);
     test_seat();

@@ -38,7 +38,9 @@ Accounts (gamertag, PIN, friends) are kept by an **[Identity Provider](https://g
 `id.anarqz.dev`, shared with [MKWMP](https://github.com/InfinityMP/mkwmp): one gamertag works in both games. The mod
 sends the PIN only there and gives the game server a short-lived signed token. A community server keeps its own
 accounts unless its host chooses a provider. The mod's server list comes from
-**[Beholder](https://github.com/InfinityMP/beholder)**, the directory at `beholder.anarqz.dev`.
+**[Beholder](https://github.com/InfinityMP/beholder)**, the directory at `beholder.infinitymp.dev`. The official server is
+`https://spaceanimalsmp.infinitymp.dev` (since 0.3.5; its old addresses still answer, and the mod moves a setting that names
+one to it).
 
 ## Modes
 
@@ -88,7 +90,7 @@ folder on the first start (`server host --help`; `STARFOXMP_PUBLIC_IP`, `STARFOX
 seat API players add in the mod's server browser), TCP 8905 and 8906 (the game), and UDP 3478 (TURN), 8907 and
 10025. On a Linux host, `docker compose up -d --build` does the same from [`compose.yaml`](compose.yaml) and
 [`.env.example`](.env.example). A server is listed nowhere unless its `[announce] beholder_url` names a directory;
-the public one is `https://beholder.anarqz.dev`.
+the public one is `https://beholder.infinitymp.dev`.
 
 A server keeps its own gamertags, PINs and friends, unless `[identity] url` names an Identity Provider: players then
 use their account there, and the server keeps only its own bans. Infinity's, `https://id.anarqz.dev`, is open to

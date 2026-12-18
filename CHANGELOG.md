@@ -3,8 +3,9 @@
 What changed for players in each SpaceAnimalsMP release, newest first. The Release workflow takes a release's notes from
 its entry here: a `## <version>` heading, then the entry, with no other `## ` heading inside it.
 
-## 0.3.5 - unreleased
+## 0.3.5 - 2026-12-17
 
+- **The official server moves to infinitymp.dev.** The mod now uses https://spaceanimalsmp.infinitymp.dev and lists servers from beholder.infinitymp.dev. If your settings still name the server's old address, they're moved to the new one once, at start. You stay signed in, with the same gamertag.
 - **One Account page.** The ONLINE tab now opens on Account, the same Infinity Account page as MKWRecompMP. It replaces Get connected, Connection, Servers and Profile. Press **Join with Discord**, finish in your browser (or scan the code on your phone), choose a gamertag, then turn on the switch to accept the rules. That's it: no PIN to write down.
 - **The official server is picked for you.** Account connects to the nearest official server by itself. Other servers and an address of your own are under Advanced.
 - **Straight into the game.** Choosing ONLINE BATTLE before you're set up opens Account over the game. Once you're ready, the game goes on online by itself.
@@ -12,6 +13,7 @@ its entry here: a `## <version>` heading, then the entry, with no other `## ` he
 - **Infinity launcher accounts.** If you signed in with Discord in the Infinity launcher, the mod uses that account with no PIN.
 - **Discord avatars.** Your profile and your friends show their Discord avatars.
 - **A new license.** SpaceAnimalsMP, the mod and its server, is now under the GNU AGPL, version 3 or later, with NobodyPlaysLonelyNow's additional terms. Account ends with an About section: what the mod is built on, its license and a link to its source code. Earlier releases keep the GPL-3.0-or-later.
+- **On updated servers.** A short drop in your connection no longer costs you your place in the lobby, and a game that was running when the server restarted gets its session back. A player the server's Identity Provider no longer lets play loses their seat. The official server can also move to a new address without signing anyone out.
 
 ## 0.3.4 - 2026-12-12
 

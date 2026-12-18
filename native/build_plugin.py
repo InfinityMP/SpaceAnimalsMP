@@ -51,7 +51,12 @@ MOD_REPO = "InfinityMP/SpaceAnimalsMP"   # update.c's REPO
 RUNTIME_NAME = "SpaceAnimalsRecomp"
 # SpaceAnimalsMP's names in the mod core (npln/mod-core/src/product.h)
 PRODUCT = modcore.product_defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env="SFMP",
-                                  runtime=RUNTIME_NAME, game=GAME_ID)
+                                  runtime=RUNTIME_NAME, game=GAME_ID,
+                                  # the official server, on infinitymp.dev since 0.3.5
+                                  default_server="https://spaceanimalsmp.infinitymp.dev",
+                                  # its old addresses, the oldest first (whose key its kept profiles stay under): the
+                                  # plain address of 2026-12-10 and its anarqz.dev name of 2026-12-16 (both still answer)
+                                  retired_server="http://216.238.102.237:7001,https://spaceanimalsmp.anarqz.dev")
 SOURCES = ["plugin.c", "config.c", "log.c", "prof.c", "hostmap.c", "nettrace.c", "online.c", "netsock.c", "sdkcrypto.c", "fiber.c", "features.c",
            "autopilot.c", "seat.c", "invite.c", "invite_ui.c", "chat.c", "ui.c", "ui_account.c", "ui_online.c", "ui_friends.c", "ui_avatar.c", "ui_discord_link.c", "ui_welcome.c", "stbi.c", "i18n.c", "core_host.c"]
 # Linux: glibc 2.31, the Steam Runtime 3 (sniper) level; the library asks for nothing newer than 2.30

@@ -65,7 +65,7 @@ static void host_invalidate(void *ctx) { (void)ctx; ui_invalidate(); }
 static const OnlineProvider kProviders[] = {
     // about: the page shows the catalogs' text of sfmp.provider.<id> (ui_online.c)
     {"starfoxmp", "Infinity", K_EN("sfmp.provider.starfoxmp", "Community servers: you play with a gamertag and its PIN."),
-     "https://beholder.anarqz.dev"},
+     "https://beholder.infinitymp.dev"},
 };
 // What providers_set keeps: kProviders, with SFMP_DIRECTORY as each one's directory when the environment names one
 // ("none": no directory at all).
@@ -214,6 +214,7 @@ void features_start(void) {
     providers_setup();
     g_core = online_core_start(&host);
     sfmp_log("features: online core %s", g_core ? "started" : "not started");
+    if (g_core) account_migrate_retired();   // the official server's old address in the settings, rewritten once
 
     servers_set_dir(g_api->mod_dir);
     servers_on_selected = server_selected;
