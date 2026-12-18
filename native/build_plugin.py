@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+# Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+# (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 """Build the SpaceAnimalsMP mod for SpaceAnimalsRecomp with zig cc.
 
     python native/build_plugin.py [--target windows|linux|all] [--package] [--install GAMEDIR] [--debug]
@@ -281,6 +285,10 @@ def stage():
         p = HERE / "package" / extra
         if p.exists():
             shutil.copy2(p, mod / extra)
+    # the license the mod is conveyed under, and NobodyPlaysLonelyNow's additional terms it carries
+    for src, name in ((HERE.parent / "LICENSE", "LICENSE.txt"), (HERE.parent / "NOTICE.md", "NOTICE.md"),
+                      (HERE.parent / "npln" / "ADDITIONAL-TERMS.md", "ADDITIONAL-TERMS.md")):
+        shutil.copy2(src, mod / name)
     catalogs = check_catalogs()   # the texts in the runtime's menu languages: mods/starfoxmp/i18n/<lang>.json
     (mod / "i18n").mkdir(exist_ok=True)
     for lang in catalogs:

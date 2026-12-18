@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // The Discord welcome: SpaceAnimalsMP's invitation, shown once: when ONLINE BATTLE is chosen by a player not set up yet,
 // before the setup (online.c), or on the first visit to the ONLINE tab's Connection page, after a setup made there (never at the game's start, never over the setup, never with every overlay). The setting discord_shown records it.
 //

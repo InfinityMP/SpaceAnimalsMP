@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // SpaceAnimalsMP's texts in the player's language. The runtime's "ui" extension reads the mod's catalogs
 // (mods/starfoxmp/i18n/<lang>.json, sar_ui.h "Languages": the menu language, its base, then en.json) and gives the
 // text of a key; the English wording stays in the code, next to its key, as the fallback: K("sfmp.x", "English").

@@ -118,6 +118,11 @@ For development, `tools/dev/loopback.ps1` builds the server and the mod and star
 
 - Built on **SpaceAnimalsRecomp** by SerenityG4K (GPL-3.0), through its plugin API.
 - The server engine and the mod core are **[NobodyPlaysLonelyNow](https://github.com/InfinityMP/NobodyPlaysLonelyNow)**'s
-  (GPL-3.0-or-later), adapted from MKWMP. [`NOTICE.md`](NOTICE.md) says what was taken from where.
+  (AGPL-3.0-or-later with [additional terms](npln/ADDITIONAL-TERMS.md)), adapted from MKWMP. [`NOTICE.md`](NOTICE.md)
+  says what was taken from where.
 
-SpaceAnimalsMP is free software under the **GNU General Public License, version 3 or later**.
+Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
+
+SpaceAnimalsMP is free software under the **GNU Affero General Public License, version 3 or later**, with
+NobodyPlaysLonelyNow's additional terms ([`npln/ADDITIONAL-TERMS.md`](npln/ADDITIONAL-TERMS.md)). Releases up to 0.3.4
+were GPL-3.0-or-later and keep that license.

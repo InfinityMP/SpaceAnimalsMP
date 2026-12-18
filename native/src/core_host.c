@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // SpaceAnimalsMP's side of the mod core (npln/mod-core): the symbols it leaves to the mod.
 //   - npln_tr(key, English): the text of a key in the mod's catalogs (i18n.c), under "npln." + key. The mod core fills
 //     these texts with printf, so a catalog's text is used only when its conversions (%s, %d...) are the English

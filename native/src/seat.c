@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 anarqz and contributors. Part of SpaceAnimalsMP: https://github.com/InfinityMP/SpaceAnimalsMP
+// Free software under the GNU AGPL v3 or later (LICENSE) with NobodyPlaysLonelyNow's additional terms
+// (npln/ADDITIONAL-TERMS.md). Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow
 // The player's SpaceAnimalsMP account on a seat server, as MKWMP's: a gamertag (3-16 of [A-Za-z0-9_-]) proven by the
 // 6-digit PIN the server gave for it, and friends between gamertags. The game signs in to the lobby with the seat's
 // ticket (online.c presents it as the account's id token), so the lobby knows the player by name: its user id comes
